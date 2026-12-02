@@ -118,12 +118,12 @@ Each simulation folder holds the NGSPICE deck, its console output and the plots 
 
 | Quantity | Pre-layout | Post-layout |
 |---|---|---|
-| TSPC t<sub>pcq</sub> / t<sub>setup</sub> / t<sub>hold</sub> | 108.9 / 34 / 26 ps | 145.8 / 66 / 38 ps |
+| TSPC t<sub>cq</sub> (Q 1→0) / t<sub>setup</sub> / t<sub>hold</sub> | 100.0 / 34 / 26 ps | 145.8 / 66 / 38 ps |
 | 4-bit CLA worst-case t<sub>pd</sub> | 521.5 ps | 1114.4 ps |
 | Registered adder f<sub>max</sub> (simulated) | 1.5625 GHz | 655.7 MHz |
-| Average power at f<sub>max</sub> / PDP | 1227.76 µW | 1039.95 µW / 1158.95 fJ |
+| Average power at f<sub>max</sub> / PDP | 1227.76 µW / 640.2 fJ | 1039.95 µW / 1158.95 fJ |
 | SIMD worst-case delay, mode 0 / mode 1 / baseline | 1052.5 / 533.8 / 993.8 ps | 2224.6 / 1163.2 / 2137.1 ps |
 | SIMD penalty: delay / power / EDP | +24.9 / +2.8 / +60.4 % | +26.4 / +3.0 / +64.6 % |
-| FPGA (Vivado, 100 MHz) | | WNS +4.47 ns, WHS +0.151 ns, 0.109 W |
+| 4-bit CLA on FPGA (Vivado, 100 MHz) | | WNS +4.47 ns, WHS +0.151 ns, 0.109 W |
 
 Full method, plots and discussion for every question are in the project report: [`Aditya Mandar Gokhale 2025102108.pdf`](./Aditya%20Mandar%20Gokhale%202025102108.pdf).
