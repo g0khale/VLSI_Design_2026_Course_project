@@ -1,0 +1,82 @@
+* SPICE3 file created from PG_CELL.ext - technology: scmos
+
+.subckt PG_CELL_EXT a b p g VDD GND
+M1000 VDD a a_n2_10# VDD CMOSP w=1.08u l=0.18u
++  ad=2.6244p pd=15.66u as=0.486p ps=3.06u
+M1001 p b a_33_52# VDD CMOSP w=1.08u l=0.18u
++  ad=1.6524p pd=7.38u as=1.7496p ps=5.4u
+M1002 p a_13_10# a_73_52# VDD CMOSP w=1.08u l=0.18u
++  ad=0p pd=0u as=1.7496p ps=5.4u
+M1003 g a_105_10# VDD VDD CMOSP w=1.08u l=0.18u
++  ad=0.7776p pd=3.6u as=0p ps=0u
+M1004 a_13_10# b VDD VDD CMOSP w=1.08u l=0.18u
++  ad=0.8748p pd=3.78u as=0p ps=0u
+M1005 GND a a_n2_10# Gnd CMOSN w=0.54u l=0.18u
++  ad=1.215p pd=8.82u as=0.243p ps=1.98u
+M1006 GND a_13_10# a_33_10# Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0.8748p ps=5.4u
+M1007 a_105_10# a VDD VDD CMOSP w=1.08u l=0.18u
++  ad=0.5832p pd=3.24u as=0p ps=0u
+M1008 a_53_10# b GND Gnd CMOSN w=0.54u l=0.18u
++  ad=0.8748p pd=4.32u as=0p ps=0u
+M1009 g a_105_10# GND Gnd CMOSN w=0.54u l=0.18u
++  ad=0.3888p pd=2.52u as=0p ps=0u
+M1010 a_13_10# b GND Gnd CMOSN w=0.54u l=0.18u
++  ad=0.4374p pd=2.7u as=0p ps=0u
+M1011 a_112_10# a a_105_10# Gnd CMOSN w=0.54u l=0.18u
++  ad=0.2916p pd=2.16u as=0.243p ps=1.98u
+M1012 a_73_52# a VDD VDD CMOSP w=1.08u l=0.18u
++  ad=0p pd=0u as=0p ps=0u
+M1013 a_33_52# a_n2_10# VDD VDD CMOSP w=1.08u l=0.18u
++  ad=0p pd=0u as=0p ps=0u
+M1014 VDD b a_105_10# VDD CMOSP w=1.08u l=0.18u
++  ad=0p pd=0u as=0p ps=0u
+M1015 a_33_10# a_n2_10# p Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0.486p ps=3.96u
+M1016 p a a_53_10# Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0p ps=0u
+M1017 GND b a_112_10# Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0p ps=0u
+C0 p VDD 0.17fF
+C1 a_105_10# g 0.05fF
+C2 b VDD 0.66fF
+C3 p GND 0.07fF
+C4 p b 0.16fF
+C5 g VDD 0.05fF
+C6 a a_33_10# 0.06fF
+C7 GND g 0.06fF
+C8 a_n2_10# a_33_10# 0.15fF
+C9 a_13_10# a_33_10# 0.73fF
+C10 a a_105_10# 0.06fF
+C11 a_n2_10# a 0.06fF
+C12 a a_13_10# 0.06fF
+C13 p a_33_10# 0.45fF
+C14 a VDD 2.45fF
+C15 a_n2_10# a_13_10# 0.35fF
+C16 p a 0.06fF
+C17 GND a_33_10# 0.11fF
+C18 b a_33_10# 0.06fF
+C19 a_105_10# VDD 0.17fF
+C20 a_n2_10# VDD 0.13fF
+C21 a_13_10# VDD 0.17fF
+C22 p a_105_10# 0.18fF
+C23 a b 1.84fF
+C24 p a_n2_10# 0.06fF
+C25 p a_13_10# 1.07fF
+C26 GND a_105_10# 0.07fF
+C27 GND a_n2_10# 0.07fF
+C28 a_105_10# b 0.23fF
+C29 GND a_13_10# 0.03fF
+C30 a_n2_10# b 0.06fF
+C31 b a_13_10# 0.14fF
+C32 GND Gnd 0.02fF
+C33 g Gnd 0.05fF
+C34 p Gnd 0.05fF
+C35 a Gnd 0.01fF
+C36 b Gnd 0.01fF
+C37 VDD Gnd 0.01fF
+C38 a_33_10# Gnd 0.53fF
+C39 a_105_10# Gnd 0.36fF
+C40 a_13_10# Gnd 0.56fF
+C41 a_n2_10# Gnd 0.39fF
+.ends

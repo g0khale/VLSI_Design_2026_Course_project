@@ -1,0 +1,164 @@
+* ===========================================================================
+* PART-I Q8 (a): TSPC D-FF  setup time / hold time / tcq  -  PRE vs POST layout
+* Same test as P1_Q4b, but TWO flip-flops are simulated side by side with the
+* SAME clock and the SAME D waveform:
+*   XPRE  = schematic TSPC_DFF       (cla_cells.inc)
+*   XPOST = extracted TSPC_DFF_EXT   (TSPC_DFF_ext.spice from MAGIC, Q5)
+* Each Q drives the 20λ/10λ inverter. One sweep gives both results.
+* Worst-case setup: D falls 1->0.  Worst-case hold: D = 0 at the edge, rises after.
+* Clock 50 % point = 2.0025 ns. tsu / th by the 10 % tcq-degradation rule are
+* the numbers used for fmax in Q10 (pass/fail numbers are printed too).
+* NOTE: "measure ... failed!" lines are EXPECTED at failing points (tcq shows 0).
+* ===========================================================================
+.include 'cla_cells.inc'
+.include 'TSPC_DFF_ext.spice'
+
+VDD vdd 0 1.8
+VCLK clk 0 PULSE(0 1.8 2n 5p 5p 2n 4n)
+VD d 0 PULSE(1.8 0 1.9n 5p 5p 2n 4n)
+
+XPRE  d clk q  qm  vdd 0 TSPC_DFF
+XLD1  q  q_ld  vdd 0 DUMMY_LOAD
+XPOST d clk qp qmp vdd 0 TSPC_DFF_EXT
+XLD2  qp qp_ld vdd 0 DUMMY_LOAD
+
+.ic v(qm)=0 v(q)=1.8 v(qmp)=0 v(qp)=1.8
+.tran 1p 3n uic
+
+.control
+let t = 0
+let td = 0
+let tcq = 0
+let tcqp = 0
+let ok = 0
+let okp = 0
+let nom_s = 0
+let nom_h = 0
+let nomp_s = 0
+let nomp_h = 0
+let su_pf = -1
+let su_10 = -1
+let ho_pf = -1
+let ho_10 = -1
+let sup_pf = -1
+let sup_10 = -1
+let hop_pf = -1
+let hop_10 = -1
+
+* ---------------- nominal tcq (data far from the edge) ----------------
+alter @VD[pulse] = [ 1.8 0 1.0n 5p 5p 2n 4n ]
+run
+let xq = 2.0025n
+let xqp = 2.0025n
+meas tran xq WHEN v(q)=0.9 FALL=1
+meas tran xqp WHEN v(qp)=0.9 FALL=1
+let nom_s = (xq - 2.0025n)*1e12
+let nomp_s = (xqp - 2.0025n)*1e12
+alter @VD[pulse] = [ 0 1.8 3.0n 5p 5p 2n 4n ]
+run
+let xq = 2.0025n
+let xqp = 2.0025n
+meas tran xq WHEN v(q)=0.9 FALL=1
+meas tran xqp WHEN v(qp)=0.9 FALL=1
+let nom_h = (xq - 2.0025n)*1e12
+let nomp_h = (xqp - 2.0025n)*1e12
+* ---------------- setup sweep (D falls 1->0, t ps before the edge) ----------------
+echo "=================================================================="
+echo "  SETUP SWEEP          |  PRE-LAYOUT         |  POST-LAYOUT"
+echo "  tsu(ps)              |  captured  tcq(ps)  |  captured  tcq(ps)"
+echo "=================================================================="
+let t = 100
+while t ge 0
+  let td = 2.0n - t*1p
+  alter @VD[pulse] = [ 1.8 0 $&td 5p 5p 2n 4n ]
+  run
+  meas tran qv FIND v(q) AT=2.8n
+  meas tran qvp FIND v(qp) AT=2.8n
+  let xq = 2.0025n
+  let xqp = 2.0025n
+  meas tran xq WHEN v(q)=0.9 FALL=1
+  meas tran xqp WHEN v(qp)=0.9 FALL=1
+  let tcq = (xq - 2.0025n)*1e12
+  let tcqp = (xqp - 2.0025n)*1e12
+  let ok = qv lt 0.9
+  let okp = qvp lt 0.9
+  if ok eq 1
+    let su_pf = t
+    if tcq le 1.1*nom_s
+      let su_10 = t
+    end
+  end
+  if okp eq 1
+    let sup_pf = t
+    if tcqp le 1.1*nomp_s
+      let sup_10 = t
+    end
+  end
+  echo "  $&t                  |  $&ok   $&tcq   |  $&okp   $&tcqp"
+  let t = t - 2
+end
+
+* ---------------- hold sweep (D = 0 at the edge, rises t ps after) ----------------
+echo "=================================================================="
+echo "  HOLD SWEEP           |  PRE-LAYOUT         |  POST-LAYOUT"
+echo "  th(ps)               |  captured  tcq(ps)  |  captured  tcq(ps)"
+echo "=================================================================="
+let t = 100
+while t ge 0
+  let td = 2.0n + t*1p
+  alter @VD[pulse] = [ 0 1.8 $&td 5p 5p 2n 4n ]
+  run
+  meas tran qv FIND v(q) AT=2.8n
+  meas tran qvp FIND v(qp) AT=2.8n
+  let xq = 2.0025n
+  let xqp = 2.0025n
+  meas tran xq WHEN v(q)=0.9 FALL=1
+  meas tran xqp WHEN v(qp)=0.9 FALL=1
+  let tcq = (xq - 2.0025n)*1e12
+  let tcqp = (xqp - 2.0025n)*1e12
+  let ok = qv lt 0.9
+  let okp = qvp lt 0.9
+  if ok eq 1
+    let ho_pf = t
+    if tcq le 1.1*nom_h
+      let ho_10 = t
+    end
+  end
+  if okp eq 1
+    let hop_pf = t
+    if tcqp le 1.1*nomp_h
+      let hop_10 = t
+    end
+  end
+  echo "  $&t                  |  $&ok   $&tcq   |  $&okp   $&tcqp"
+  let t = t - 2
+end
+
+echo "=================================================================="
+echo "  RESULTS (2 ps steps)                       PRE-LAYOUT    POST-LAYOUT"
+echo "  tcq (Q 1->0, data far from the edge) : $&nom_s   $&nomp_s ps"
+echo "  setup time, pass/fail                : $&su_pf   $&sup_pf ps"
+echo "  setup time, 10 % tcq rule  (use this): $&su_10   $&sup_10 ps"
+echo "  hold  time, pass/fail                : $&ho_pf   $&hop_pf ps"
+echo "  hold  time, 10 % tcq rule  (use this): $&ho_10   $&hop_10 ps"
+echo "  (-1 means the criterion was never met inside the 0-100 ps window;"
+echo "   a hold time of 0 means D may change right at the clock edge)"
+echo "=================================================================="
+
+* ---------------- plots ----------------
+let td = 2.0n - sup_10*1p
+alter @VD[pulse] = [ 1.8 0 $&td 5p 5p 2n 4n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q8a-setup_at_post_layout_tsu
+plot v(clk) v(d)+2.5 v(q)+5 v(qp)+7.5 xlimit 1.8n 2.6n
+let td = 2.0n + hop_10*1p
+alter @VD[pulse] = [ 0 1.8 $&td 5p 5p 2n 4n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q8a-hold_at_post_layout_th
+plot v(clk) v(d)+2.5 v(q)+5 v(qp)+7.5 xlimit 1.8n 2.6n
+alter @VD[pulse] = [ 1.8 0 1.0n 5p 5p 2n 4n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q8a-tcq_pre_vs_post
+plot v(clk) v(q) v(qp) xlimit 1.9n 2.4n
+.endc
+.end

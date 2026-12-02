@@ -1,0 +1,115 @@
+* ===========================================================================
+* PART-I Q3 (c): EXHAUSTIVE FUNCTIONAL CHECK OF THE COMPLETE 4-BIT CLA ADDER
+* (combinational core: 4x PG_CELL + CLA_BLOCK + 4x SUM_CELL)
+* Part 1 (DC): all 16 x 16 x 2 = 512 input combinations, compared against
+*   A + B + C0 automatically. Also reports the worst logic-1 / logic-0 levels.
+* Part 2 (transient): 8 hand-picked vectors (2 ns each), plotted.
+* Every output (S0..S3, C4) drives the specified 20λ/10λ inverter.
+* ===========================================================================
+.include 'cla_cells.inc'
+
+VDD vdd 0 1.8
+
+* Transient vectors (A, B, C0 -> expected C4 S3..S0):
+*  r0: 0000+0000+0 = 0 0000     r1: 1111+0000+1 = 1 0000 (full carry ripple)
+*  r2: 0101+1010+0 = 0 1111     r3: 1111+1111+1 = 1 1111
+*  r4: 1001+0110+1 = 1 0000     r5: 0011+0101+0 = 0 1000
+*  r6: 1100+0100+1 = 1 0001     r7: 0111+0001+0 = 0 1000
+VA0 a0 0 DC 0 PWL(0 0 2n 0 2.05n 1.8 4n 1.8 4.05n 1.8 6n 1.8 8n 1.8 8.05n 1.8 10n 1.8 10.05n 1.8 12n 1.8 12.05n 0 14n 0 14.05n 1.8)
+VA1 a1 0 DC 0 PWL(0 0 2n 0 2.05n 1.8 4n 1.8 4.05n 0 6n 0 6.05n 1.8 8n 1.8 8.05n 0 10n 0 10.05n 1.8 12n 1.8 12.05n 0 14n 0 14.05n 1.8)
+VA2 a2 0 DC 0 PWL(0 0 2n 0 2.05n 1.8 4n 1.8 4.05n 1.8 6n 1.8 8n 1.8 8.05n 0 10n 0 12n 0 12.05n 1.8 14n 1.8)
+VA3 a3 0 DC 0 PWL(0 0 2n 0 2.05n 1.8 4n 1.8 4.05n 0 6n 0 6.05n 1.8 8n 1.8 10n 1.8 10.05n 0 12n 0 12.05n 1.8 14n 1.8 14.05n 0)
+VB0 b0 0 DC 0 PWL(0 0 4n 0 4.05n 0 6n 0 6.05n 1.8 8n 1.8 8.05n 0 10n 0 10.05n 1.8 12n 1.8 12.05n 0 14n 0 14.05n 1.8)
+VB1 b1 0 DC 0 PWL(0 0 4n 0 4.05n 1.8 6n 1.8 8n 1.8 10n 1.8 10.05n 0 14n 0)
+VB2 b2 0 DC 0 PWL(0 0 6n 0 6.05n 1.8 8n 1.8 10n 1.8 12n 1.8 14n 1.8 14.05n 0)
+VB3 b3 0 DC 0 PWL(0 0 4n 0 4.05n 1.8 6n 1.8 8n 1.8 8.05n 0 14n 0)
+VC0 c0 0 DC 0 PWL(0 0 2n 0 2.05n 1.8 4n 1.8 4.05n 0 6n 0 6.05n 1.8 10n 1.8 10.05n 0 12n 0 12.05n 1.8 14n 1.8 14.05n 0)
+
+XCORE a0 a1 a2 a3 b0 b1 b2 b3 c0 s0 s1 s2 s3 c4 vdd CORE
+XL0 s0 s0_ld vdd 0 DUMMY_LOAD
+XL1 s1 s1_ld vdd 0 DUMMY_LOAD
+XL2 s2 s2_ld vdd 0 DUMMY_LOAD
+XL3 s3 s3_ld vdd 0 DUMMY_LOAD
+XL4 c4 c4_ld vdd 0 DUMMY_LOAD
+
+.tran 2p 16n
+
+.control
+* ---------------- Part 1: exhaustive DC check (512 vectors) ----------------
+let k = 0
+let nerr = 0
+let worst_one = 1.8
+let worst_zero = 0
+while k < 512
+  let av = k - 16*floor(k/16)
+  let bv = floor(k/16) - 16*floor(k/256)
+  let cv = floor(k/256)
+  let x = 1.8*(av - 2*floor(av/2))
+  alter VA0 = $&x
+  let x = 1.8*(floor(av/2) - 2*floor(av/4))
+  alter VA1 = $&x
+  let x = 1.8*(floor(av/4) - 2*floor(av/8))
+  alter VA2 = $&x
+  let x = 1.8*floor(av/8)
+  alter VA3 = $&x
+  let x = 1.8*(bv - 2*floor(bv/2))
+  alter VB0 = $&x
+  let x = 1.8*(floor(bv/2) - 2*floor(bv/4))
+  alter VB1 = $&x
+  let x = 1.8*(floor(bv/4) - 2*floor(bv/8))
+  alter VB2 = $&x
+  let x = 1.8*floor(bv/8)
+  alter VB3 = $&x
+  let x = 1.8*cv
+  alter VC0 = $&x
+  op
+  let tot = av + bv + cv
+  let e0 = tot - 2*floor(tot/2)
+  let e1 = floor(tot/2) - 2*floor(tot/4)
+  let e2 = floor(tot/4) - 2*floor(tot/8)
+  let e3 = floor(tot/8) - 2*floor(tot/16)
+  let e4 = floor(tot/16)
+  let l0 = v(s0) gt 0.9
+  let l1 = v(s1) gt 0.9
+  let l2 = v(s2) gt 0.9
+  let l3 = v(s3) gt 0.9
+  let l4 = v(c4) gt 0.9
+  let bad = abs(l0-e0) + abs(l1-e1) + abs(l2-e2) + abs(l3-e3) + abs(l4-e4)
+  if bad gt 0
+    echo "MISMATCH: A=$&av B=$&bv C0=$&cv  got C4..S0 = $&l4 $&l3 $&l2 $&l1 $&l0"
+  end
+  let nerr = nerr + bad
+  let k = k + 1
+end
+echo "=================================================================="
+echo "  Q3(c) FULL ADDER EXHAUSTIVE CHECK: 512 vectors, bit mismatches = $&nerr"
+echo "=================================================================="
+
+* ---------------- Part 2: transient with 8 vectors ----------------
+tran 2p 16n
+let row = 0
+while row < 8
+  let ts = row*2n + 1.6n
+  meas tran y0 FIND v(s0) AT=$&ts
+  meas tran y1 FIND v(s1) AT=$&ts
+  meas tran y2 FIND v(s2) AT=$&ts
+  meas tran y3 FIND v(s3) AT=$&ts
+  meas tran y4 FIND v(c4) AT=$&ts
+  let z0 = y0 gt 0.9
+  let z1 = y1 gt 0.9
+  let z2 = y2 gt 0.9
+  let z3 = y3 gt 0.9
+  let z4 = y4 gt 0.9
+  echo "transient row $&row : C4 S3 S2 S1 S0 = $&z4 $&z3 $&z2 $&z1 $&z0"
+  let row = row + 1
+end
+echo "  expected rows 0..7: 00000 10000 01111 11111 10000 01000 10001 01000"
+
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q3c-adder_inputs_A
+plot v(a0) v(a1)+2 v(a2)+4 v(a3)+6 v(c0)+8
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q3c-adder_inputs_B
+plot v(b0) v(b1)+2 v(b2)+4 v(b3)+6
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q3c-adder_outputs
+plot v(s0) v(s1)+2 v(s2)+4 v(s3)+6 v(c4)+8
+.endc
+.end

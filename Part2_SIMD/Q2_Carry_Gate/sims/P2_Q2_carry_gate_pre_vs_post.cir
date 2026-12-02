@@ -1,0 +1,77 @@
+* ===========================================================================
+* PART-II Q2: CARRY-GATING CELL  co = ci AND (NOT mode) = NOR(ci_bar, mode)
+* Pre-layout (CARRY_GATE, part2_cells.inc) and post-layout (CARRY_GATE_EXT,
+* extracted from MAGIC) are driven by the same inputs.
+* Load on co = what it drives in the chip: the CLA1 c0 input + SUM4 c input
+* (modelled here by one CLA_BLOCK c0 pin + one SUM_CELL c pin, the same gates).
+* 1) truth table: (ci, mode) = 00, 10, 11, 01, 00 every 1 ns
+* 2) delays ci -> co with mode = 0 (the 8-bit carry path), both edges
+* ===========================================================================
+.include 'cla_cells.inc'
+.include 'part2_cells.inc'
+.include 'CARRY_GATE_ext.spice'
+
+VDD vdd 0 1.8
+* truth table:  t<1n: ci=0 mode=0 | 1-2n: ci=1 mode=0 | 2-3n: ci=1 mode=1 | 3-4n: ci=0 mode=1 | 4-5n: 0 0
+VCI   ci   0 PWL(0 0 1n 0 1.02n 1.8 3n 1.8 3.02n 0)
+VMODE mode 0 PWL(0 0 2n 0 2.02n 1.8 4n 1.8 4.02n 0)
+
+XPRE  ci mode co_pre  vdd 0 CARRY_GATE
+XPOST ci mode co_post vdd 0 CARRY_GATE_EXT
+* loads: CLA1 c0 pin + SUM4 c pin (unused inputs of the load cells tied low)
+XLC1 0 0 0 0 0 0 0 0 co_pre  n1 n2 n3 n4 vdd 0 CLA_BLOCK
+XLS1 0 co_pre  n5 vdd 0 SUM_CELL
+XLC2 0 0 0 0 0 0 0 0 co_post m1 m2 m3 m4 vdd 0 CLA_BLOCK
+XLS2 0 co_post m5 vdd 0 SUM_CELL
+
+.tran 1p 5n
+.control
+let q00 = 0
+let q10 = 0
+let q11 = 0
+let q01 = 0
+let d1 = 0
+let d2 = 0
+let d3 = 0
+let d4 = 0
+let d5 = 0
+let d6 = 0
+run
+meas tran v00 FIND v(co_post) AT=0.9n
+meas tran v10 FIND v(co_post) AT=1.9n
+meas tran v11 FIND v(co_post) AT=2.9n
+meas tran v01 FIND v(co_post) AT=3.9n
+meas tran tr_pre  TRIG v(ci) VAL=0.9 RISE=1 TARG v(co_pre)  VAL=0.9 RISE=1
+meas tran tr_post TRIG v(ci) VAL=0.9 RISE=1 TARG v(co_post) VAL=0.9 RISE=1
+meas tran tm_pre  TRIG v(mode) VAL=0.9 RISE=1 TARG v(co_pre)  VAL=0.9 FALL=1
+meas tran tm_post TRIG v(mode) VAL=0.9 RISE=1 TARG v(co_post) VAL=0.9 FALL=1
+let q00 = v00
+let q10 = v10
+let q11 = v11
+let q01 = v01
+let d1 = tr_pre*1e12
+let d2 = tr_post*1e12
+let d5 = tm_pre*1e12
+let d6 = tm_post*1e12
+* second edge: ci falling with mode = 0
+alter @VCI[pwl] = [ 0 1.8 1n 1.8 1.02n 0 3n 0 3.02n 1.8 ]
+alter @VMODE[pwl] = [ 0 0 2n 0 2.02n 0 4n 0 4.02n 0 ]
+run
+meas tran tf_pre  TRIG v(ci) VAL=0.9 FALL=1 TARG v(co_pre)  VAL=0.9 FALL=1
+meas tran tf_post TRIG v(ci) VAL=0.9 FALL=1 TARG v(co_post) VAL=0.9 FALL=1
+let d3 = tf_pre*1e12
+let d4 = tf_post*1e12
+echo "=================================================================="
+echo "  TRUTH TABLE (post-layout co, V):  ci=0 mode=0 -> $&q00"
+echo "                                    ci=1 mode=0 -> $&q10   (carry passes)"
+echo "                                    ci=1 mode=1 -> $&q11   (carry blocked)"
+echo "                                    ci=0 mode=1 -> $&q01"
+echo "  DELAYS (ps)                          pre-layout   post-layout"
+echo "  ci  rise -> co rise (mode = 0)     : $&d1   $&d2"
+echo "  ci  fall -> co fall (mode = 0)     : $&d3   $&d4"
+echo "  mode rise -> co fall (ci = 1)      : $&d5   $&d6"
+echo "=================================================================="
+set curplottitle = Aditya_Gokhale-2025102108-P2-Q2-carry_gate_ci_fall_pre_vs_post
+plot v(ci) v(co_pre)+2 v(co_post)+2 xlimit 0.8n 1.6n
+.endc
+.end

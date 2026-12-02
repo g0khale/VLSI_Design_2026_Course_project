@@ -1,0 +1,30 @@
+[*]
+[*] GTKWave Analyzer v3.3.48 (w)1999-2013 BSI
+[*] Tue Dec 01 07:18:14 2026
+[*]
+[dumpfile] "C:\Users\adity\OneDrive\Desktop\VLSID project files\Part3_Q1\Part3_Q1\verilog codes with testbenches\tb_simd_adder8.vcd"
+[dumpfile_mtime] "Tue Dec 01 07:09:46 2026"
+[dumpfile_size] 28727725
+[savefile] "C:\Users\adity\OneDrive\Desktop\VLSID project files\Part3_Q1\Part3_Q1\verilog codes with testbenches\tb_simd_adder8.gtkw"
+[timestart] 0
+[size] 1426 600
+[pos] -1 -1
+*-16.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 197
+[signals_width] 134
+[sst_expanded] 1
+[sst_vpaned_height] 153
+@22
+tb_simd_adder8.a[7:0]
+tb_simd_adder8.b[7:0]
+@28
+tb_simd_adder8.cin
+tb_simd_adder8.cout
+tb_simd_adder8.cout_base
+tb_simd_adder8.cout_lo
+tb_simd_adder8.simd_mode
+@22
+tb_simd_adder8.sum[7:0]
+tb_simd_adder8.sum_base[7:0]
+[pattern_trace] 1
+[pattern_trace] 0

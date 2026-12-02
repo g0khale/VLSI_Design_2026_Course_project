@@ -1,0 +1,51 @@
+* SPICE3 file created from TSPC_DFF.ext - technology: scmos
+
+.subckt TSPC_DFF_EXT d clk q qm VDD GND
+M1000 q qm GND Gnd CMOSN w=0.72u l=0.18u
++  ad=0.5184p pd=2.88u as=0.6642p ps=4.68u
+M1001 a_29_10# clk a_21_10# Gnd CMOSN w=0.54u l=0.18u
++  ad=0.243p pd=1.98u as=0.2916p ps=2.16u
+M1002 a_29_10# clk VDD VDD CMOSP w=1.08u l=0.18u
++  ad=0.486p pd=3.06u as=2.106p ps=8.64u
+M1003 GND d a_n2_51# Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0.243p ps=1.98u
+M1004 a_5_51# clk a_n2_51# VDD CMOSP w=1.08u l=0.18u
++  ad=0.5832p pd=3.24u as=0.486p ps=3.06u
+M1005 VDD d a_5_51# VDD CMOSP w=1.08u l=0.18u
++  ad=0p pd=0u as=0p ps=0u
+M1006 q qm VDD VDD CMOSP w=1.44u l=0.18u
++  ad=1.0368p pd=4.32u as=0p ps=0u
+M1007 a_21_10# a_n2_51# GND Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0p ps=0u
+M1008 GND a_29_10# a_45_10# Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0.6804p ps=3.6u
+M1009 VDD a_29_10# qm VDD CMOSP w=1.08u l=0.18u
++  ad=0p pd=0u as=0.8748p ps=3.78u
+M1010 a_45_10# clk qm Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0.243p ps=1.98u
+C0 d VDD 0.24fF
+C1 a_29_10# GND 0.03fF
+C2 qm GND 0.03fF
+C3 q GND 0.05fF
+C4 clk a_29_10# 0.06fF
+C5 a_n2_51# VDD 0.04fF
+C6 qm clk 0.14fF
+C7 d a_n2_51# 0.16fF
+C8 clk VDD 1.56fF
+C9 d clk 0.38fF
+C10 a_n2_51# GND 0.07fF
+C11 qm a_29_10# 0.84fF
+C12 clk a_n2_51# 0.10fF
+C13 qm q 0.05fF
+C14 VDD a_29_10# 0.13fF
+C15 qm VDD 0.14fF
+C16 q VDD 0.04fF
+C17 GND Gnd 0.35fF
+C18 q Gnd 0.08fF
+C19 qm Gnd 0.40fF
+C20 clk Gnd 0.57fF
+C21 d Gnd 0.32fF
+C22 VDD Gnd 2.96fF
+C23 a_29_10# Gnd 0.34fF
+C24 a_n2_51# Gnd 0.31fF
+.ends

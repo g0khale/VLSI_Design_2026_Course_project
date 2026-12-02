@@ -1,0 +1,41 @@
+* ===========================================================================
+* PART-I Q3/Q4 (a): TSPC D-FLIP-FLOP FUNCTIONALITY AND CLOCK-TO-Q DELAY (tpcq)
+* Same circuit and test as 2B_pcq.cir; only changes: shared include file,
+* plot titles, and a max() that works in ngspice.
+* 11-transistor Yuan-Svensson TSPC, positive edge, Q drives a 20λ/10λ inverter.
+* ===========================================================================
+.include 'cla_cells.inc'
+
+VDD vdd 0 1.8
+
+* Clock: 4 ns period, rising edges at 2, 6, 10 ns (50 ps edges)
+VCLK clk 0 PWL(0n 0 2n 0 2.05n 1.8 4n 1.8 4.05n 0 6n 0 6.05n 1.8 8n 1.8 8.05n 0 10n 0 10.05n 1.8 12n 1.8)
+
+* D: 0->1 at 1 ns (Q rises at 2 ns edge), 1->0 at 5 ns (Q falls at 6 ns edge),
+*    0->1 at 9 ns (Q rises again at 10 ns edge)
+VD d 0 PWL(0n 0 1n 0 1.05n 1.8 5n 1.8 5.05n 0 9n 0 9.05n 1.8 12n 1.8)
+
+XDFF d clk q qm vdd 0 TSPC_DFF
+XLD  q q_ld vdd 0 DUMMY_LOAD
+
+.ic v(qm)=1.8 v(q)=0
+.tran 2p 12n uic
+
+.control
+run
+echo "=================================================================="
+echo "      Q4(a) TSPC D-FF CLOCK-TO-Q (tpcq) SUMMARY"
+echo "=================================================================="
+meas tran tpcq_lh TRIG v(clk) VAL=0.9 TD=1.5n RISE=1 TARG v(q) VAL=0.9 TD=1.5n RISE=1
+meas tran tpcq_hl TRIG v(clk) VAL=0.9 TD=5.5n RISE=1 TARG v(q) VAL=0.9 TD=5.5n FALL=1
+let tpcq_avg = (tpcq_lh + tpcq_hl)/2
+let tpcq_max = (tpcq_lh + tpcq_hl + abs(tpcq_lh - tpcq_hl))/2
+print tpcq_lh tpcq_hl tpcq_avg tpcq_max
+echo "=================================================================="
+
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q4a-TSPC_DFF_function_and_tpcq
+plot v(clk) v(d)+2.5 v(q)+5.0
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q4a-TSPC_DFF_internal_nodes
+plot v(clk) v(xdff.x)+2.5 v(xdff.y)+5.0 v(qm)+7.5 v(q)+10
+.endc
+.end

@@ -1,0 +1,54 @@
+* =====================================================================
+* Part I Q5(c): Sum cell (s = p xor c) -- schematic vs extracted
+* Aditya Mandar Gokhale, 2025102108
+* All four input combinations: pc = 00 -> 10 -> 00 -> 01 -> 11 -> 01
+* =====================================================================
+.include 'cla_cells.inc'
+.include 'SUM_CELL_ext.spice'
+
+Vdd vdd 0 1.8
+Vp p 0 PWL(0 0 1n 0 1.05n 1.8 3n 1.8 3.05n 0 6n 0 6.05n 1.8 8n 1.8 8.05n 0)
+Vc c 0 PWL(0 0 4.5n 0 4.55n 1.8)
+
+Xpre  p c s_pre  vdd 0 SUM_CELL
+Xpost p c s_post vdd 0 SUM_CELL_EXT
+Xl1 s_pre  l1 vdd 0 DUMMY_LOAD
+Xl2 s_post l2 vdd 0 DUMMY_LOAD
+
+.tran 1p 10n
+
+.control
+run
+* p toggles with c=0 : s follows p
+meas tran ps_r_pre  TRIG v(p) VAL=0.9 RISE=1 TARG v(s_pre)  VAL=0.9 RISE=1
+meas tran ps_r_post TRIG v(p) VAL=0.9 RISE=1 TARG v(s_post) VAL=0.9 RISE=1
+meas tran ps_f_pre  TRIG v(p) VAL=0.9 FALL=1 TARG v(s_pre)  VAL=0.9 FALL=1
+meas tran ps_f_post TRIG v(p) VAL=0.9 FALL=1 TARG v(s_post) VAL=0.9 FALL=1
+* c rises with p=0 : s rises ; p rises with c=1 : s falls
+meas tran cs_r_pre  TRIG v(c) VAL=0.9 RISE=1 TARG v(s_pre)  VAL=0.9 RISE=2
+meas tran cs_r_post TRIG v(c) VAL=0.9 RISE=1 TARG v(s_post) VAL=0.9 RISE=2
+meas tran ps2_f_pre  TRIG v(p) VAL=0.9 RISE=2 TARG v(s_pre)  VAL=0.9 FALL=2
+meas tran ps2_f_post TRIG v(p) VAL=0.9 RISE=2 TARG v(s_post) VAL=0.9 FALL=2
+let x1=ps_r_pre*1e12
+let y1=ps_r_post*1e12
+let z1=(ps_r_post/ps_r_pre-1)*100
+let x2=ps_f_pre*1e12
+let y2=ps_f_post*1e12
+let z2=(ps_f_post/ps_f_pre-1)*100
+let x3=cs_r_pre*1e12
+let y3=cs_r_post*1e12
+let z3=(cs_r_post/cs_r_pre-1)*100
+let x4=ps2_f_pre*1e12
+let y4=ps2_f_post*1e12
+let z4=(ps2_f_post/ps2_f_pre-1)*100
+echo
+echo "================ Q5(c) Sum cell: pre-layout vs post-layout ================"
+echo "p -> s rising  (c=0) : pre = $&x1 ps   post = $&y1 ps   change = $&z1 %"
+echo "p -> s falling (c=0) : pre = $&x2 ps   post = $&y2 ps   change = $&z2 %"
+echo "c -> s rising  (p=0) : pre = $&x3 ps   post = $&y3 ps   change = $&z3 %"
+echo "p -> s falling (c=1) : pre = $&x4 ps   post = $&y4 ps   change = $&z4 %"
+echo "==========================================================================="
+set curplottitle = Aditya-2025102108-P1Q5c-SUM-pre-vs-post
+plot v(p)+4 v(c)+2 v(s_pre) v(s_post)
+.endc
+.end

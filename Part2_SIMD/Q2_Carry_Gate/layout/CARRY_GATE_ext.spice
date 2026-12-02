@@ -1,0 +1,32 @@
+* SPICE3 file created from CARRY_GATE.ext - technology: scmos
+
+.subckt CARRY_GATE_EXT ci mode co VDD GND
+M1000 GND ci a_n2_10# Gnd CMOSN w=0.54u l=0.18u
++  ad=0.5346p pd=4.14u as=0.243p ps=1.98u
+M1001 GND mode co Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0.4374p ps=2.7u
+M1002 co a_n2_10# GND Gnd CMOSN w=0.54u l=0.18u
++  ad=0p pd=0u as=0p ps=0u
+M1003 VDD ci a_n2_10# VDD CMOSP w=1.08u l=0.18u
++  ad=0.5832p pd=3.24u as=0.486p ps=3.06u
+M1004 co mode a_13_38# VDD CMOSP w=1.08u l=0.18u
++  ad=0.486p pd=3.06u as=0.8748p ps=3.78u
+M1005 a_13_38# a_n2_10# VDD VDD CMOSP w=1.08u l=0.18u
++  ad=0p pd=0u as=0p ps=0u
+C0 GND co 0.10fF
+C1 mode ci 0.16fF
+C2 co a_n2_10# 0.04fF
+C3 VDD a_n2_10# 0.13fF
+C4 ci a_n2_10# 0.17fF
+C5 VDD co 0.03fF
+C6 GND a_n2_10# 0.07fF
+C7 mode co 0.06fF
+C8 mode VDD 0.22fF
+C9 VDD ci 0.43fF
+C10 GND Gnd 0.17fF
+C11 co Gnd 0.07fF
+C12 ci Gnd 0.19fF
+C13 mode Gnd 0.30fF
+C14 VDD Gnd 1.13fF
+C15 a_n2_10# Gnd 0.22fF
+.ends

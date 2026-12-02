@@ -1,0 +1,59 @@
+* =====================================================================
+* Part I Q5(b): P/G cell (p = a xor b, g = a.b) -- schematic vs extracted
+* Aditya Mandar Gokhale, 2025102108
+* All four input combinations are applied: ab = 00 -> 10 -> 00 -> 01 -> 11 -> 01
+* Every output (p, g) of both cells drives its own 20λ/10λ load inverter.
+* =====================================================================
+.include 'cla_cells.inc'
+.include 'PG_CELL_ext.spice'
+
+Vdd vdd 0 1.8
+* a: rises 1 ns, falls 3 ns, rises 6 ns, falls 8 ns
+Va a 0 PWL(0 0 1n 0 1.05n 1.8 3n 1.8 3.05n 0 6n 0 6.05n 1.8 8n 1.8 8.05n 0)
+* b: rises 4.5 ns and stays high
+Vb b 0 PWL(0 0 4.5n 0 4.55n 1.8)
+
+Xpre  a b p_pre  g_pre  vdd 0 PG_CELL
+Xpost a b p_post g_post vdd 0 PG_CELL_EXT
+Xl1 p_pre  l1 vdd 0 DUMMY_LOAD
+Xl2 g_pre  l2 vdd 0 DUMMY_LOAD
+Xl3 p_post l3 vdd 0 DUMMY_LOAD
+Xl4 g_post l4 vdd 0 DUMMY_LOAD
+
+.tran 1p 10n
+
+.control
+run
+* a rises with b=0 -> p rises ; a falls with b=0 -> p falls
+meas tran ap_r_pre  TRIG v(a) VAL=0.9 RISE=1 TARG v(p_pre)  VAL=0.9 RISE=1
+meas tran ap_r_post TRIG v(a) VAL=0.9 RISE=1 TARG v(p_post) VAL=0.9 RISE=1
+meas tran ap_f_pre  TRIG v(a) VAL=0.9 FALL=1 TARG v(p_pre)  VAL=0.9 FALL=1
+meas tran ap_f_post TRIG v(a) VAL=0.9 FALL=1 TARG v(p_post) VAL=0.9 FALL=1
+* a rises with b=1 -> g rises ; a falls with b=1 -> g falls
+meas tran ag_r_pre  TRIG v(a) VAL=0.9 RISE=2 TARG v(g_pre)  VAL=0.9 RISE=1
+meas tran ag_r_post TRIG v(a) VAL=0.9 RISE=2 TARG v(g_post) VAL=0.9 RISE=1
+meas tran ag_f_pre  TRIG v(a) VAL=0.9 FALL=2 TARG v(g_pre)  VAL=0.9 FALL=1
+meas tran ag_f_post TRIG v(a) VAL=0.9 FALL=2 TARG v(g_post) VAL=0.9 FALL=1
+let x1=ap_r_pre*1e12
+let y1=ap_r_post*1e12
+let z1=(ap_r_post/ap_r_pre-1)*100
+let x2=ap_f_pre*1e12
+let y2=ap_f_post*1e12
+let z2=(ap_f_post/ap_f_pre-1)*100
+let x3=ag_r_pre*1e12
+let y3=ag_r_post*1e12
+let z3=(ag_r_post/ag_r_pre-1)*100
+let x4=ag_f_pre*1e12
+let y4=ag_f_post*1e12
+let z4=(ag_f_post/ag_f_pre-1)*100
+echo
+echo "================ Q5(b) PG cell: pre-layout vs post-layout ================="
+echo "a -> p rising  : pre = $&x1 ps   post = $&y1 ps   change = $&z1 %"
+echo "a -> p falling : pre = $&x2 ps   post = $&y2 ps   change = $&z2 %"
+echo "a -> g rising  : pre = $&x3 ps   post = $&y3 ps   change = $&z3 %"
+echo "a -> g falling : pre = $&x4 ps   post = $&y4 ps   change = $&z4 %"
+echo "==========================================================================="
+set curplottitle = Aditya-2025102108-P1Q5b-PG-pre-vs-post
+plot v(a)+6 v(b)+4 v(p_pre)+2 v(p_post)+2 v(g_pre) v(g_post)
+.endc
+.end

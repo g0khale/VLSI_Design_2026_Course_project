@@ -1,0 +1,258 @@
+* ===========================================================================
+* PART-I Q8 (b) + Q10 (post-layout): REGISTERED 4-BIT CLA ADDER - EXTRACTED
+* Same test bench as the pre-layout P1_Q6b, but the circuit is now the
+* EXTRACTED layout (CLA4_FULL_P = your CLA4_FULL_ext.spice + probe ports):
+*   9 input TSPC DFFs -> CLA core -> 5 output TSPC DFFs, all from MAGIC,
+*   each registered output drives the 20λ/10λ inverter.
+*   1. 23 test vectors, every registered output checked every cycle.
+*   2. Clock-period sweep 2000 ... 1450 ps: wrong bits + glitches counted
+*      -> the real (simulated) maximum clock frequency.
+*   3. fmax three ways (spec formula, textbook, in-system arrival) + simulated.
+*   4. Average power at the fastest passing clock.
+* Inputs change 50 ps after the middle of each cycle (just under T/2 before
+* the capturing edge), so the input registers' setup/hold are always met.
+* Requires ngspice >= 31 (alterparam). Run time ~1-2 min.
+*
+* Vector sequence (vector k is captured at edge k+1, result registered at
+* edge k+2):
+*  cycle  0: A= 0 (0000)  B= 0 (0000)  C0=0  ->  C4 S = 0 0000  (= 0)
+*  cycle  1: A=15 (1111)  B= 0 (0000)  C0=0  ->  C4 S = 0 1111  (= 15)
+*  cycle  2: A=15 (1111)  B= 0 (0000)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle  3: A=15 (1111)  B= 0 (0000)  C0=0  ->  C4 S = 0 1111  (= 15)
+*  cycle  4: A=15 (1111)  B= 0 (0000)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle  5: A=14 (1110)  B= 0 (0000)  C0=1  ->  C4 S = 0 1111  (= 15)
+*  cycle  6: A=15 (1111)  B= 0 (0000)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle  7: A=14 (1110)  B= 0 (0000)  C0=1  ->  C4 S = 0 1111  (= 15)
+*  cycle  8: A= 8 (1000)  B= 4 (0100)  C0=0  ->  C4 S = 0 1100  (= 12)
+*  cycle  9: A= 1 (0001)  B= 6 (0110)  C0=1  ->  C4 S = 0 1000  (= 8)
+*  cycle 10: A= 1 (0001)  B= 9 (1001)  C0=0  ->  C4 S = 0 1010  (= 10)
+*  cycle 11: A= 6 (0110)  B= 1 (0001)  C0=1  ->  C4 S = 0 1000  (= 8)
+*  cycle 12: A=14 (1110)  B= 0 (0000)  C0=0  ->  C4 S = 0 1110  (= 14)
+*  cycle 13: A= 5 (0101)  B= 2 (0010)  C0=1  ->  C4 S = 0 1000  (= 8)
+*  cycle 14: A= 3 (0011)  B=12 (1100)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle 15: A= 6 (0110)  B= 0 (0000)  C0=1  ->  C4 S = 0 0111  (= 7)
+*  cycle 16: A=15 (1111)  B=15 (1111)  C0=1  ->  C4 S = 1 1111  (= 31)
+*  cycle 17: A= 0 (0000)  B= 0 (0000)  C0=0  ->  C4 S = 0 0000  (= 0)
+*  cycle 18: A= 9 (1001)  B= 6 (0110)  C0=0  ->  C4 S = 0 1111  (= 15)
+*  cycle 19: A= 7 (0111)  B= 7 (0111)  C0=1  ->  C4 S = 0 1111  (= 15)
+*  cycle 20: A=10 (1010)  B= 5 (0101)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle 21: A=15 (1111)  B= 1 (0001)  C0=0  ->  C4 S = 1 0000  (= 16)
+*  cycle 22: A=15 (1111)  B= 0 (0000)  C0=0  ->  C4 S = 0 1111  (= 15)
+* ===========================================================================
+.include 'cla_cells.inc'
+* cla_cells.inc is only used here for the models and the DUMMY_LOAD inverter
+.include 'CLA4_FULL_probe.spice'
+
+.param T=1000p
+VDD vdd 0 1.8
+VCLK clk 0 PULSE(0 1.8 {T} 30p 30p {T/2-30p} {T})
+VA0 a0_in 0 PWL(0 0 {1.5*T+50p} 0 {1.5*T+70p} 1.8 {5.5*T+50p} 1.8 {5.5*T+70p} 0 {6.5*T+50p} 0 {6.5*T+70p} 1.8 {7.5*T+50p} 1.8 {7.5*T+70p} 0 {9.5*T+50p} 0 {9.5*T+70p} 1.8 {11.5*T+50p} 1.8 {11.5*T+70p} 0 {13.5*T+50p} 0 {13.5*T+70p} 1.8 {15.5*T+50p} 1.8 {15.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {18.5*T+50p} 0 {18.5*T+70p} 1.8 {20.5*T+50p} 1.8 {20.5*T+70p} 0 {21.5*T+50p} 0 {21.5*T+70p} 1.8)
+VA1 a1_in 0 PWL(0 0 {1.5*T+50p} 0 {1.5*T+70p} 1.8 {8.5*T+50p} 1.8 {8.5*T+70p} 0 {11.5*T+50p} 0 {11.5*T+70p} 1.8 {13.5*T+50p} 1.8 {13.5*T+70p} 0 {14.5*T+50p} 0 {14.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {19.5*T+50p} 0 {19.5*T+70p} 1.8)
+VA2 a2_in 0 PWL(0 0 {1.5*T+50p} 0 {1.5*T+70p} 1.8 {8.5*T+50p} 1.8 {8.5*T+70p} 0 {11.5*T+50p} 0 {11.5*T+70p} 1.8 {14.5*T+50p} 1.8 {14.5*T+70p} 0 {15.5*T+50p} 0 {15.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {19.5*T+50p} 0 {19.5*T+70p} 1.8 {20.5*T+50p} 1.8 {20.5*T+70p} 0 {21.5*T+50p} 0 {21.5*T+70p} 1.8)
+VA3 a3_in 0 PWL(0 0 {1.5*T+50p} 0 {1.5*T+70p} 1.8 {9.5*T+50p} 1.8 {9.5*T+70p} 0 {12.5*T+50p} 0 {12.5*T+70p} 1.8 {13.5*T+50p} 1.8 {13.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {18.5*T+50p} 0 {18.5*T+70p} 1.8 {19.5*T+50p} 1.8 {19.5*T+70p} 0 {20.5*T+50p} 0 {20.5*T+70p} 1.8)
+VB0 b0_in 0 PWL(0 0 {10.5*T+50p} 0 {10.5*T+70p} 1.8 {12.5*T+50p} 1.8 {12.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {19.5*T+50p} 0 {19.5*T+70p} 1.8 {22.5*T+50p} 1.8 {22.5*T+70p} 0)
+VB1 b1_in 0 PWL(0 0 {9.5*T+50p} 0 {9.5*T+70p} 1.8 {10.5*T+50p} 1.8 {10.5*T+70p} 0 {13.5*T+50p} 0 {13.5*T+70p} 1.8 {14.5*T+50p} 1.8 {14.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {18.5*T+50p} 0 {18.5*T+70p} 1.8 {20.5*T+50p} 1.8 {20.5*T+70p} 0)
+VB2 b2_in 0 PWL(0 0 {8.5*T+50p} 0 {8.5*T+70p} 1.8 {10.5*T+50p} 1.8 {10.5*T+70p} 0 {14.5*T+50p} 0 {14.5*T+70p} 1.8 {15.5*T+50p} 1.8 {15.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {18.5*T+50p} 0 {18.5*T+70p} 1.8 {21.5*T+50p} 1.8 {21.5*T+70p} 0)
+VB3 b3_in 0 PWL(0 0 {10.5*T+50p} 0 {10.5*T+70p} 1.8 {11.5*T+50p} 1.8 {11.5*T+70p} 0 {14.5*T+50p} 0 {14.5*T+70p} 1.8 {15.5*T+50p} 1.8 {15.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0)
+VC0 c0_in 0 PWL(0 0 {2.5*T+50p} 0 {2.5*T+70p} 1.8 {3.5*T+50p} 1.8 {3.5*T+70p} 0 {4.5*T+50p} 0 {4.5*T+70p} 1.8 {8.5*T+50p} 1.8 {8.5*T+70p} 0 {9.5*T+50p} 0 {9.5*T+70p} 1.8 {10.5*T+50p} 1.8 {10.5*T+70p} 0 {11.5*T+50p} 0 {11.5*T+70p} 1.8 {12.5*T+50p} 1.8 {12.5*T+70p} 0 {13.5*T+50p} 0 {13.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {19.5*T+50p} 0 {19.5*T+70p} 1.8 {21.5*T+50p} 1.8 {21.5*T+70p} 0)
+
+* ---- the EXTRACTED chip (9 input DFFs + CLA core + 5 output DFFs, from MAGIC) ----
+* extra ports (internal nodes): register outputs a0..c0, carries c1..c3,
+* sums s0..s3 / c4 at the output-register D inputs, and the 14 qm (master) nodes
+XCHIP a0_in a1_in a2_in a3_in b0_in b1_in b2_in b3_in c0_in clk s0_out s1_out s2_out s3_out c4_out vdd 0
++ a0 a1 a2 a3 b0 b1 b2 b3 c0 c1 c2 c3 s0 s1 s2 s3 c4
++ qm_a0 qm_a1 qm_a2 qm_a3 qm_b0 qm_b1 qm_b2 qm_b3 qm_c0 qm_s0 qm_s1 qm_s2 qm_s3 qm_c4 CLA4_FULL_P
+
+* each registered output drives the 20λ/10λ inverter (same as pre-layout)
+XLD_S0 s0_out s0_ld vdd 0 DUMMY_LOAD
+XLD_S1 s1_out s1_ld vdd 0 DUMMY_LOAD
+XLD_S2 s2_out s2_ld vdd 0 DUMMY_LOAD
+XLD_S3 s3_out s3_ld vdd 0 DUMMY_LOAD
+XLD_C4 c4_out c4_ld vdd 0 DUMMY_LOAD
+
+* all flip-flops start at Q = 0
+.ic v(qm_a0)=1.8 v(a0)=0 v(qm_a1)=1.8 v(a1)=0 v(qm_a2)=1.8 v(a2)=0 v(qm_a3)=1.8 v(a3)=0 v(qm_b0)=1.8 v(b0)=0 v(qm_b1)=1.8 v(b1)=0 v(qm_b2)=1.8 v(b2)=0 v(qm_b3)=1.8 v(b3)=0 v(qm_c0)=1.8 v(c0)=0
+.ic v(qm_s0)=1.8 v(s0_out)=0 v(qm_s1)=1.8 v(s1_out)=0 v(qm_s2)=1.8 v(s2_out)=0 v(qm_s3)=1.8 v(s3_out)=0 v(qm_c4)=1.8 v(c4_out)=0
+* max internal step 5 ps keeps the solver stable on the extracted netlist
+.tran 2p {26*T} 0 5p uic
+
+.control
+* ---- numbers from the other Part-I netlists (update if your runs differ) ----
+let tpd_max_ps = 1114.43
+* (P1_Q9 post-layout: worst adder delay, A=1111->1110 B=0000 C0=1, C4 falling)
+let tsu_ps = 66
+let th_ps = 38
+* (P1_Q8a: POST-LAYOUT DFF setup / hold, 10 % tcq rule)
+
+* ---- all persistent variables are created before the first run ----
+compose exp_s0 values 0 1 0 1 0 1 0 1 0 0 0 0 0 0 0 1 1 0 1 1 0 0 1
+compose exp_s1 values 0 1 0 1 0 1 0 1 0 0 1 0 1 0 0 1 1 0 1 1 0 0 1
+compose exp_s2 values 0 1 0 1 0 1 0 1 1 0 0 0 1 0 0 1 1 0 1 1 0 0 1
+compose exp_s3 values 0 1 0 1 0 1 0 1 1 1 1 1 1 1 0 0 1 0 1 1 0 0 1
+compose exp_c4 values 0 0 1 0 1 0 1 0 0 0 0 0 0 0 1 0 1 0 0 0 1 1 0
+compose tlist values 2000 1800 1700 1650 1600 1575 1550 1525 1500 1450
+let N = 23
+let ip = 0
+let k = 0
+let nerr = 0
+let Tp = 0
+let tpass = -1
+let failed = 0
+let ts = 0
+let e = 0
+let Tsec = 0
+let ngl = 0
+let km1 = 0
+let eo = 0
+let tw0 = 0
+let tw1 = 0
+let fmhz = 0
+let fpass = 0
+let tend = 0
+
+echo "=================================================================="
+echo "  CLOCK-PERIOD SWEEP (23 vectors per run)"
+echo "  wrong output bits : registered output has the wrong value at 0.8 T after it updates"
+echo "  glitching outputs : output should stay constant but swings > 25 % VDD (marginal setup)"
+echo "=================================================================="
+while ip < 10
+  let Tp = tlist[ip]
+  let Tsec = Tp*1e-12
+  alterparam T = $&Tsec
+  reset
+  run
+  let tend = time[length(time)-1]
+  if tend lt 25.9*Tp*1p
+    echo "  WARNING: simulation stopped early at T = $&Tp ps (solver), result not valid"
+  end
+  let nerr = 0
+  let ngl = 0
+  let k = 0
+  while k < N
+    let ts = (k + 2.8)*Tp*1p
+    let km1 = k - 1
+    if km1 lt 0
+      let km1 = 0
+    end
+    let tw0 = (k + 2)*Tp*1p + 15p
+    let tw1 = (k + 3)*Tp*1p
+    meas tran y FIND v(s0_out) AT=$&ts
+    let e = exp_s0[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_s0[km1]
+    if eo eq e
+      meas tran ymx MAX v(s0_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(s0_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    meas tran y FIND v(s1_out) AT=$&ts
+    let e = exp_s1[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_s1[km1]
+    if eo eq e
+      meas tran ymx MAX v(s1_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(s1_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    meas tran y FIND v(s2_out) AT=$&ts
+    let e = exp_s2[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_s2[km1]
+    if eo eq e
+      meas tran ymx MAX v(s2_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(s2_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    meas tran y FIND v(s3_out) AT=$&ts
+    let e = exp_s3[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_s3[km1]
+    if eo eq e
+      meas tran ymx MAX v(s3_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(s3_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    meas tran y FIND v(c4_out) AT=$&ts
+    let e = exp_c4[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_c4[km1]
+    if eo eq e
+      meas tran ymx MAX v(c4_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(c4_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    let k = k + 1
+  end
+  let fmhz = 1e6/Tp
+  echo "  T = $&Tp ps  (f = $&fmhz MHz)  ->  wrong output bits = $&nerr   glitching outputs = $&ngl"
+  if nerr + ngl gt 0
+    let failed = 1
+  end
+  if failed eq 0
+    let tpass = Tp
+  end
+  let ip = ip + 1
+end
+let fpass = 1e6/tpass
+echo "------------------------------------------------------------------"
+echo "  smallest period with zero wrong bits AND zero glitches = $&tpass ps"
+echo "  => simulated maximum clock frequency = $&fpass MHz"
+echo "=================================================================="
+
+* ---- detailed run at the fastest passing period ----
+let Tsec = tpass*1e-12
+alterparam T = $&Tsec
+reset
+run
+let Tq = tpass*1p
+* worst-case vector is cycle 5: A 1111->1110 (B=0000, C0=1), launched at edge 6
+let te = 6*Tq + 15p
+let tdl = 6*Tq
+meas tran tpcq_in_a0 TRIG v(clk) VAL=0.9 TD=$&tdl RISE=1 TARG v(a0) VAL=0.9 TD=$&tdl FALL=1
+meas tran t_clk_to_c4 TRIG v(clk) VAL=0.9 TD=$&tdl RISE=1 TARG v(c4) VAL=0.9 TD=$&tdl FALL=1
+let tdo = 7*Tq
+meas tran tpcq_out_c4 TRIG v(clk) VAL=0.9 TD=$&tdo RISE=1 TARG v(c4_out) VAL=0.9 TD=$&tdo FALL=1
+* average supply power over all vector cycles
+let p_from = Tq
+let p_to = (N+1)*Tq
+meas tran i_avg AVG i(vdd) FROM=$&p_from TO=$&p_to
+let p_avg_uw = abs(i_avg)*1.8*1e6
+
+let tpcq_in_ps = tpcq_in_a0*1e12
+let t_arr_ps = t_clk_to_c4*1e12
+let T_spec = tpd_max_ps + tsu_ps + th_ps
+let f_spec = 1e6/T_spec
+let T_text = tpcq_in_ps + tpd_max_ps + tsu_ps
+let f_text = 1e6/T_text
+let T_insys = t_arr_ps + tsu_ps
+let f_insys = 1e6/T_insys
+echo "=================================================================="
+echo "  RESULTS AT T = $&tpass ps"
+echo "  input register tpcq (clk -> a0 falling)          = $&tpcq_in_ps ps"
+echo "  in-system arrival clk -> c4 at output-FF D input = $&t_arr_ps ps"
+echo "  average power over the vector sequence           = $&p_avg_uw uW"
+echo "------------------------------------------------------------------"
+echo "  fmax (spec formula) 1/(tpd,max + tsu + th) : T = $&T_spec ps -> $&f_spec MHz"
+echo "  fmax (textbook) 1/(tpcq + tpd,max + tsu)   : T = $&T_text ps -> $&f_text MHz"
+echo "  fmax (measured in-system arrival + tsu)    : T = $&T_insys ps -> $&f_insys MHz"
+echo "  fmax (simulated, clean outputs)            : T = $&tpass ps -> $&fpass MHz"
+echo "=================================================================="
+
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q8-reg_adder_input_registers
+plot v(clk) v(a0_in)+2 v(a0)+4 v(c0_in)+6 v(c0)+8
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q8-reg_adder_internal_sum_carry
+plot v(clk) v(s0)+2 v(s1)+4 v(s2)+6 v(s3)+8 v(c4)+10
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q8-reg_adder_registered_outputs
+plot v(clk) v(s0_out)+2 v(s1_out)+4 v(s2_out)+6 v(s3_out)+8 v(c4_out)+10
+* zoom windows below are hard-coded for T = 1525 ps (ngspice's xlimit does not
+* accept variables). Window 1: cycle 5 (A=1111->1110, C4 falls, edges 6-8).
+* Window 2: cycle 15 ((3,12,1)->(6,0,1), S3 glitch that limits fmax, edges 16-18).
+* If your sweep gives a different passing period, scale both windows by T/1525.
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q8-reg_adder_worst_C4_path_zoom
+plot v(clk) v(a0)+2 v(c4)+4 v(c4_out)+6 xlimit 8.8n 12.7n
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q8-reg_adder_S3_glitch_path_zoom
+plot v(clk) v(s3)+2 v(s3_out)+4 xlimit 24.1n 27.9n
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q8-reg_adder_supply_current
+plot -i(vdd) xlimit 1.5n 36.6n ylimit -6m 9m
+.endc
+.end

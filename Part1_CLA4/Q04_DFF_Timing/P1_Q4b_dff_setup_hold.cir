@@ -1,0 +1,144 @@
+* ===========================================================================
+* PART-I Q4 (b): TSPC D-FF SETUP TIME (tsu) AND HOLD TIME (th)
+* Replaces 2B_true_th_tsu.cir: same worst-case transitions, but
+*   - 2 ps resolution over 0-60 ps (was 10 ps),
+*   - tcq is measured at every sweep point, so two definitions are reported:
+*       (1) pass/fail  : smallest margin at which Q still captures correctly
+*       (2) 10 % rule  : smallest margin at which tcq <= 1.10 x nominal tcq
+*           (nominal tcq = data changing 1 ns away from the clock edge)
+* NOTE: "measure xq ... failed!" lines are EXPECTED at failing points
+*       (Q never falls, so tcq is printed as 0).
+*   - waveforms at the pass / fail boundary are plotted.
+* Worst-case setup: D falls 1->0 (node X must charge through 2 series PMOS).
+* Worst-case hold : D = 0 at the edge, then rises 0->1 (X falls and can stop
+*                   node Y from discharging).
+* Clock rises at 2.00 ns (5 ps edge, 50 % at 2.0025 ns). D also has 5 ps edges,
+* so tsu = 2.00ns - td(D) and th = td(D) - 2.00ns exactly.
+* In both tests Q starts at 1 and the correct result is Q = 0.
+* ===========================================================================
+.include 'cla_cells.inc'
+
+VDD vdd 0 1.8
+VCLK clk 0 PULSE(0 1.8 2n 5p 5p 2n 4n)
+VD d 0 PULSE(1.8 0 1.9n 5p 5p 2n 4n)
+
+XDFF d clk q qm vdd 0 TSPC_DFF
+XLD  q q_ld vdd 0 DUMMY_LOAD
+
+.ic v(qm)=0 v(q)=1.8
+.tran 1p 3n uic
+
+.control
+* All loop/result variables are created BEFORE the first run, so they live in
+* the global 'const' plot and survive the many runs below.
+let tsu = 0
+let thd = 0
+let td = 0
+let tcq = 0
+let ok = 0
+let tsu_pf = -1
+let tsu_10 = -1
+let hold_pf = -1
+let hold_10 = -1
+let tcq_nom_s = 0
+let tcq_nom_hold = 0
+* ============ REFERENCE (NOMINAL) tcq : data changes 1 ns away from the edge ===
+alter @VD[pulse] = [ 1.8 0 1.0n 5p 5p 2n 4n ]
+run
+let xq = 2.0025n
+meas tran xq WHEN v(q)=0.9 FALL=1
+let tcq_nom_s = (xq - 2.0025n)*1e12
+alter @VD[pulse] = [ 0 1.8 3.0n 5p 5p 2n 4n ]
+run
+let xq = 2.0025n
+meas tran xq WHEN v(q)=0.9 FALL=1
+let tcq_nom_hold = (xq - 2.0025n)*1e12
+
+* ======================= SETUP SWEEP (D: 1 -> 0) ===========================
+echo "=================================================================="
+echo "  SETUP SWEEP  (D falls 1->0 tsu ps before the clock edge)"
+echo "  tsu(ps)   Q@2.8ns(V)   captured?   tcq(ps)"
+echo "=================================================================="
+let tsu = 60
+let tsu_pf = -1
+let tsu_10 = -1
+while tsu ge 0
+  let td = 2.0n - tsu*1p
+  alter @VD[pulse] = [ 1.8 0 $&td 5p 5p 2n 4n ]
+  run
+  meas tran qv FIND v(q) AT=2.8n
+  let xq = 2.0025n
+  meas tran xq WHEN v(q)=0.9 FALL=1
+  let tcq = (xq - 2.0025n)*1e12
+  let ok = qv lt 0.9
+  if ok eq 1
+    let tsu_pf = tsu
+    if tcq le 1.1*tcq_nom_s
+      let tsu_10 = tsu
+    end
+  end
+  echo "  $&tsu       $&qv     $&ok     $&tcq"
+  let tsu = tsu - 2
+end
+
+* ======================= HOLD SWEEP (D: 0 -> 1 after edge) =================
+echo "=================================================================="
+echo "  HOLD SWEEP  (D = 0 at the edge, rises 0->1 th ps after the edge)"
+echo "  th(ps)    Q@2.8ns(V)   captured?   tcq(ps)"
+echo "=================================================================="
+let thd = 60
+let hold_pf = -1
+let hold_10 = -1
+while thd ge 0
+  let td = 2.0n + thd*1p
+  alter @VD[pulse] = [ 0 1.8 $&td 5p 5p 2n 4n ]
+  run
+  meas tran qv FIND v(q) AT=2.8n
+  let xq = 2.0025n
+  meas tran xq WHEN v(q)=0.9 FALL=1
+  let tcq = (xq - 2.0025n)*1e12
+  let ok = qv lt 0.9
+  if ok eq 1
+    let hold_pf = thd
+    if tcq le 1.1*tcq_nom_hold
+      let hold_10 = thd
+    end
+  end
+  echo "  $&thd       $&qv     $&ok     $&tcq"
+  let thd = thd - 2
+end
+
+echo "=================================================================="
+echo "  RESULTS (2 ps resolution)"
+echo "  nominal tcq (HL), setup test reference     = $&tcq_nom_s ps"
+echo "  nominal tcq (HL), hold  test reference     = $&tcq_nom_hold ps"
+echo "  setup time, pass/fail criterion            = $&tsu_pf ps"
+echo "  setup time, 10 % tcq-degradation criterion = $&tsu_10 ps"
+echo "  hold  time, pass/fail criterion            = $&hold_pf ps"
+echo "  hold  time, 10 % tcq-degradation criterion = $&hold_10 ps"
+echo "  (if a value is -1, the criterion was never met in the 0-60 ps window)"
+echo "=================================================================="
+
+* ======================= BOUNDARY WAVEFORMS ================================
+let td = 2.0n - tsu_pf*1p
+alter @VD[pulse] = [ 1.8 0 $&td 5p 5p 2n 4n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q4b-setup_PASS_at_tsu_min
+plot v(clk) v(d)+2.5 v(xdff.x)+5 v(xdff.y)+7.5 v(q)+10 xlimit 1.8n 2.6n
+let td = 2.0n - (tsu_pf - 2)*1p
+alter @VD[pulse] = [ 1.8 0 $&td 5p 5p 2n 4n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q4b-setup_FAIL_at_tsu_min_minus_2ps
+plot v(clk) v(d)+2.5 v(xdff.x)+5 v(xdff.y)+7.5 v(q)+10 xlimit 1.8n 2.6n
+let td = 2.0n + hold_pf*1p
+alter @VD[pulse] = [ 0 1.8 $&td 5p 5p 2n 4n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q4b-hold_PASS_at_th_min
+plot v(clk) v(d)+2.5 v(xdff.x)+5 v(xdff.y)+7.5 v(q)+10 xlimit 1.8n 2.6n
+let td = 2.0n + (hold_pf - 2)*1p
+alter @VD[pulse] = [ 0 1.8 $&td 5p 5p 2n 4n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q4b-hold_FAIL_at_th_min_minus_2ps
+plot v(clk) v(d)+2.5 v(xdff.x)+5 v(xdff.y)+7.5 v(q)+10 xlimit 1.8n 2.6n
+.endc
+.end

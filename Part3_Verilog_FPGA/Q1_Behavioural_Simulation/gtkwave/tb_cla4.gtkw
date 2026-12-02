@@ -1,0 +1,30 @@
+[*]
+[*] GTKWave Analyzer v3.3.48 (w)1999-2013 BSI
+[*] Tue Dec 01 07:06:53 2026
+[*]
+[dumpfile] "C:\Users\adity\OneDrive\Desktop\VLSID project files\Part3_Q1\Part3_Q1\verilog codes with testbenches\tb_cla4.vcd"
+[dumpfile_mtime] "Tue Dec 01 06:59:56 2026"
+[dumpfile_size] 73345
+[savefile] "C:\Users\adity\OneDrive\Desktop\VLSID project files\Part3_Q1\Part3_Q1\verilog codes with testbenches\tb_cla4.gtkw"
+[timestart] 0
+[size] 1000 600
+[pos] -1 -1
+*-17.000000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 197
+[signals_width] 110
+[sst_expanded] 1
+[sst_vpaned_height] 153
+@22
+tb_cla4.a[3:0]
+tb_cla4.b[3:0]
+@29
+tb_cla4.cin
+@28
+tb_cla4.clk
+tb_cla4.cout
+tb_cla4.cout_r
+@22
+tb_cla4.sum[3:0]
+tb_cla4.sum_r[3:0]
+[pattern_trace] 1
+[pattern_trace] 0

@@ -1,0 +1,235 @@
+* ===========================================================================
+* PART-I Q10 + Q11 (post-layout): fmax CHECK, AVERAGE POWER and PDP
+* Circuit and 23-vector test = P1_Q8b (extracted CLA4_FULL + 20λ/10λ loads).
+* The vector sequence is run at two clock periods:
+*   (1) T_spec = tpd,max + tsu + th  (the formula of Q10, post-layout numbers)
+*   (2) T_sim  = smallest period that passed the P1_Q8b sweep (1525 ps)
+* For each: wrong output bits / glitches, average power
+*   Pavg = (VDD/T_window) * integral of I_VDD dt over the 23 vector cycles,
+* energy per cycle, and PDP = Pavg x tpd,max (Q11).
+* Put your own numbers in the 4 "let" lines at the top of .control if your
+* runs of P1_Q9 / P1_Q8a / P1_Q8b gave different values.
+*
+* Vector sequence (vector k is captured at edge k+1, result registered at
+* edge k+2):
+*  cycle  0: A= 0 (0000)  B= 0 (0000)  C0=0  ->  C4 S = 0 0000  (= 0)
+*  cycle  1: A=15 (1111)  B= 0 (0000)  C0=0  ->  C4 S = 0 1111  (= 15)
+*  cycle  2: A=15 (1111)  B= 0 (0000)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle  3: A=15 (1111)  B= 0 (0000)  C0=0  ->  C4 S = 0 1111  (= 15)
+*  cycle  4: A=15 (1111)  B= 0 (0000)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle  5: A=14 (1110)  B= 0 (0000)  C0=1  ->  C4 S = 0 1111  (= 15)
+*  cycle  6: A=15 (1111)  B= 0 (0000)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle  7: A=14 (1110)  B= 0 (0000)  C0=1  ->  C4 S = 0 1111  (= 15)
+*  cycle  8: A= 8 (1000)  B= 4 (0100)  C0=0  ->  C4 S = 0 1100  (= 12)
+*  cycle  9: A= 1 (0001)  B= 6 (0110)  C0=1  ->  C4 S = 0 1000  (= 8)
+*  cycle 10: A= 1 (0001)  B= 9 (1001)  C0=0  ->  C4 S = 0 1010  (= 10)
+*  cycle 11: A= 6 (0110)  B= 1 (0001)  C0=1  ->  C4 S = 0 1000  (= 8)
+*  cycle 12: A=14 (1110)  B= 0 (0000)  C0=0  ->  C4 S = 0 1110  (= 14)
+*  cycle 13: A= 5 (0101)  B= 2 (0010)  C0=1  ->  C4 S = 0 1000  (= 8)
+*  cycle 14: A= 3 (0011)  B=12 (1100)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle 15: A= 6 (0110)  B= 0 (0000)  C0=1  ->  C4 S = 0 0111  (= 7)
+*  cycle 16: A=15 (1111)  B=15 (1111)  C0=1  ->  C4 S = 1 1111  (= 31)
+*  cycle 17: A= 0 (0000)  B= 0 (0000)  C0=0  ->  C4 S = 0 0000  (= 0)
+*  cycle 18: A= 9 (1001)  B= 6 (0110)  C0=0  ->  C4 S = 0 1111  (= 15)
+*  cycle 19: A= 7 (0111)  B= 7 (0111)  C0=1  ->  C4 S = 0 1111  (= 15)
+*  cycle 20: A=10 (1010)  B= 5 (0101)  C0=1  ->  C4 S = 1 0000  (= 16)
+*  cycle 21: A=15 (1111)  B= 1 (0001)  C0=0  ->  C4 S = 1 0000  (= 16)
+*  cycle 22: A=15 (1111)  B= 0 (0000)  C0=0  ->  C4 S = 0 1111  (= 15)
+* ===========================================================================
+.include 'cla_cells.inc'
+* cla_cells.inc is only used here for the models and the DUMMY_LOAD inverter
+.include 'CLA4_FULL_probe.spice'
+
+.param T=1000p
+VDD vdd 0 1.8
+VCLK clk 0 PULSE(0 1.8 {T} 30p 30p {T/2-30p} {T})
+VA0 a0_in 0 PWL(0 0 {1.5*T+50p} 0 {1.5*T+70p} 1.8 {5.5*T+50p} 1.8 {5.5*T+70p} 0 {6.5*T+50p} 0 {6.5*T+70p} 1.8 {7.5*T+50p} 1.8 {7.5*T+70p} 0 {9.5*T+50p} 0 {9.5*T+70p} 1.8 {11.5*T+50p} 1.8 {11.5*T+70p} 0 {13.5*T+50p} 0 {13.5*T+70p} 1.8 {15.5*T+50p} 1.8 {15.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {18.5*T+50p} 0 {18.5*T+70p} 1.8 {20.5*T+50p} 1.8 {20.5*T+70p} 0 {21.5*T+50p} 0 {21.5*T+70p} 1.8)
+VA1 a1_in 0 PWL(0 0 {1.5*T+50p} 0 {1.5*T+70p} 1.8 {8.5*T+50p} 1.8 {8.5*T+70p} 0 {11.5*T+50p} 0 {11.5*T+70p} 1.8 {13.5*T+50p} 1.8 {13.5*T+70p} 0 {14.5*T+50p} 0 {14.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {19.5*T+50p} 0 {19.5*T+70p} 1.8)
+VA2 a2_in 0 PWL(0 0 {1.5*T+50p} 0 {1.5*T+70p} 1.8 {8.5*T+50p} 1.8 {8.5*T+70p} 0 {11.5*T+50p} 0 {11.5*T+70p} 1.8 {14.5*T+50p} 1.8 {14.5*T+70p} 0 {15.5*T+50p} 0 {15.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {19.5*T+50p} 0 {19.5*T+70p} 1.8 {20.5*T+50p} 1.8 {20.5*T+70p} 0 {21.5*T+50p} 0 {21.5*T+70p} 1.8)
+VA3 a3_in 0 PWL(0 0 {1.5*T+50p} 0 {1.5*T+70p} 1.8 {9.5*T+50p} 1.8 {9.5*T+70p} 0 {12.5*T+50p} 0 {12.5*T+70p} 1.8 {13.5*T+50p} 1.8 {13.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {18.5*T+50p} 0 {18.5*T+70p} 1.8 {19.5*T+50p} 1.8 {19.5*T+70p} 0 {20.5*T+50p} 0 {20.5*T+70p} 1.8)
+VB0 b0_in 0 PWL(0 0 {10.5*T+50p} 0 {10.5*T+70p} 1.8 {12.5*T+50p} 1.8 {12.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {19.5*T+50p} 0 {19.5*T+70p} 1.8 {22.5*T+50p} 1.8 {22.5*T+70p} 0)
+VB1 b1_in 0 PWL(0 0 {9.5*T+50p} 0 {9.5*T+70p} 1.8 {10.5*T+50p} 1.8 {10.5*T+70p} 0 {13.5*T+50p} 0 {13.5*T+70p} 1.8 {14.5*T+50p} 1.8 {14.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {18.5*T+50p} 0 {18.5*T+70p} 1.8 {20.5*T+50p} 1.8 {20.5*T+70p} 0)
+VB2 b2_in 0 PWL(0 0 {8.5*T+50p} 0 {8.5*T+70p} 1.8 {10.5*T+50p} 1.8 {10.5*T+70p} 0 {14.5*T+50p} 0 {14.5*T+70p} 1.8 {15.5*T+50p} 1.8 {15.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {18.5*T+50p} 0 {18.5*T+70p} 1.8 {21.5*T+50p} 1.8 {21.5*T+70p} 0)
+VB3 b3_in 0 PWL(0 0 {10.5*T+50p} 0 {10.5*T+70p} 1.8 {11.5*T+50p} 1.8 {11.5*T+70p} 0 {14.5*T+50p} 0 {14.5*T+70p} 1.8 {15.5*T+50p} 1.8 {15.5*T+70p} 0 {16.5*T+50p} 0 {16.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0)
+VC0 c0_in 0 PWL(0 0 {2.5*T+50p} 0 {2.5*T+70p} 1.8 {3.5*T+50p} 1.8 {3.5*T+70p} 0 {4.5*T+50p} 0 {4.5*T+70p} 1.8 {8.5*T+50p} 1.8 {8.5*T+70p} 0 {9.5*T+50p} 0 {9.5*T+70p} 1.8 {10.5*T+50p} 1.8 {10.5*T+70p} 0 {11.5*T+50p} 0 {11.5*T+70p} 1.8 {12.5*T+50p} 1.8 {12.5*T+70p} 0 {13.5*T+50p} 0 {13.5*T+70p} 1.8 {17.5*T+50p} 1.8 {17.5*T+70p} 0 {19.5*T+50p} 0 {19.5*T+70p} 1.8 {21.5*T+50p} 1.8 {21.5*T+70p} 0)
+
+* ---- the EXTRACTED chip (9 input DFFs + CLA core + 5 output DFFs, from MAGIC) ----
+* extra ports (internal nodes): register outputs a0..c0, carries c1..c3,
+* sums s0..s3 / c4 at the output-register D inputs, and the 14 qm (master) nodes
+XCHIP a0_in a1_in a2_in a3_in b0_in b1_in b2_in b3_in c0_in clk s0_out s1_out s2_out s3_out c4_out vdd 0
++ a0 a1 a2 a3 b0 b1 b2 b3 c0 c1 c2 c3 s0 s1 s2 s3 c4
++ qm_a0 qm_a1 qm_a2 qm_a3 qm_b0 qm_b1 qm_b2 qm_b3 qm_c0 qm_s0 qm_s1 qm_s2 qm_s3 qm_c4 CLA4_FULL_P
+
+* each registered output drives the 20λ/10λ inverter (same as pre-layout)
+XLD_S0 s0_out s0_ld vdd 0 DUMMY_LOAD
+XLD_S1 s1_out s1_ld vdd 0 DUMMY_LOAD
+XLD_S2 s2_out s2_ld vdd 0 DUMMY_LOAD
+XLD_S3 s3_out s3_ld vdd 0 DUMMY_LOAD
+XLD_C4 c4_out c4_ld vdd 0 DUMMY_LOAD
+
+* all flip-flops start at Q = 0
+.ic v(qm_a0)=1.8 v(a0)=0 v(qm_a1)=1.8 v(a1)=0 v(qm_a2)=1.8 v(a2)=0 v(qm_a3)=1.8 v(a3)=0 v(qm_b0)=1.8 v(b0)=0 v(qm_b1)=1.8 v(b1)=0 v(qm_b2)=1.8 v(b2)=0 v(qm_b3)=1.8 v(b3)=0 v(qm_c0)=1.8 v(c0)=0
+.ic v(qm_s0)=1.8 v(s0_out)=0 v(qm_s1)=1.8 v(s1_out)=0 v(qm_s2)=1.8 v(s2_out)=0 v(qm_s3)=1.8 v(s3_out)=0 v(qm_c4)=1.8 v(c4_out)=0
+* max internal step 5 ps keeps the solver stable on the extracted netlist
+.tran 2p {26*T} 0 5p uic
+
+.control
+* ---- numbers from the other post-layout netlists ----
+let tpd_max_ps = 1114.43
+* (P1_Q9: worst-case adder delay, A=1111->1110 B=0000 C0=1, C4 falling)
+let tsu_ps = 66
+let th_ps = 38
+* (P1_Q8a: post-layout DFF setup / hold, 10 % tcq rule)
+let tsim_ps = 1525
+* (P1_Q8b: smallest clock period with zero wrong bits and zero glitches)
+
+compose exp_s0 values 0 1 0 1 0 1 0 1 0 0 0 0 0 0 0 1 1 0 1 1 0 0 1
+compose exp_s1 values 0 1 0 1 0 1 0 1 0 0 1 0 1 0 0 1 1 0 1 1 0 0 1
+compose exp_s2 values 0 1 0 1 0 1 0 1 1 0 0 0 1 0 0 1 1 0 1 1 0 0 1
+compose exp_s3 values 0 1 0 1 0 1 0 1 1 1 1 1 1 1 0 0 1 0 1 1 0 0 1
+compose exp_c4 values 0 0 1 0 1 0 1 0 0 0 0 0 0 0 1 0 1 0 0 0 1 1 0
+let N = 23
+let tspec_ps = tpd_max_ps + tsu_ps + th_ps
+compose tl values 0 0
+let tl[0] = tspec_ps
+let tl[1] = tsim_ps
+compose nerr_r values 0 0
+compose ngl_r values 0 0
+compose p_r values 0 0
+compose e_r values 0 0
+compose pdp_r values 0 0
+let ip = 0
+let Tp = 0
+let Tsec = 0
+let k = 0
+let km1 = 0
+let ts = 0
+let e = 0
+let eo = 0
+let tw0 = 0
+let tw1 = 0
+let nerr = 0
+let ngl = 0
+let tend = 0
+let p_from = 0
+let p_to = 0
+let pav = 0
+while ip < 2
+  let Tp = tl[ip]
+  let Tsec = Tp*1e-12
+  alterparam T = $&Tsec
+  reset
+  run
+  let tend = time[length(time)-1]
+  if tend lt 25.9*Tp*1p
+    echo "  WARNING: simulation stopped early at T = $&Tp ps (solver), result not valid"
+  end
+  let nerr = 0
+  let ngl = 0
+  let k = 0
+  while k < N
+    let ts = (k + 2.8)*Tp*1p
+    let km1 = k - 1
+    if km1 lt 0
+      let km1 = 0
+    end
+    let tw0 = (k + 2)*Tp*1p + 15p
+    let tw1 = (k + 3)*Tp*1p
+    meas tran y FIND v(s0_out) AT=$&ts
+    let e = exp_s0[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_s0[km1]
+    if eo eq e
+      meas tran ymx MAX v(s0_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(s0_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    meas tran y FIND v(s1_out) AT=$&ts
+    let e = exp_s1[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_s1[km1]
+    if eo eq e
+      meas tran ymx MAX v(s1_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(s1_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    meas tran y FIND v(s2_out) AT=$&ts
+    let e = exp_s2[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_s2[km1]
+    if eo eq e
+      meas tran ymx MAX v(s2_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(s2_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    meas tran y FIND v(s3_out) AT=$&ts
+    let e = exp_s3[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_s3[km1]
+    if eo eq e
+      meas tran ymx MAX v(s3_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(s3_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    meas tran y FIND v(c4_out) AT=$&ts
+    let e = exp_c4[k]
+    let nerr = nerr + abs((y gt 0.9) - e)
+    let eo = exp_c4[km1]
+    if eo eq e
+      meas tran ymx MAX v(c4_out) FROM=$&tw0 TO=$&tw1
+      meas tran ymn MIN v(c4_out) FROM=$&tw0 TO=$&tw1
+      let ngl = ngl + e*(ymn lt 1.35) + (1-e)*(ymx gt 0.45)
+    end
+    let k = k + 1
+  end
+  let p_from = Tp*1p
+  let p_to = (N+1)*Tp*1p
+  meas tran i_avg AVG i(vdd) FROM=$&p_from TO=$&p_to
+  let pav = abs(i_avg)*1.8
+  let nerr_r[ip] = nerr
+  let ngl_r[ip] = ngl
+  let p_r[ip] = pav*1e6
+  let e_r[ip] = pav*Tp*1e-12*1e15
+  let pdp_r[ip] = pav*tpd_max_ps*1e-12*1e15
+  let ip = ip + 1
+end
+let f0 = 1e6/tl[0]
+let f1 = 1e6/tl[1]
+let a0 = tl[0]
+let a1 = tl[1]
+let n0 = nerr_r[0]
+let n1 = nerr_r[1]
+let g0 = ngl_r[0]
+let g1 = ngl_r[1]
+let pw0 = p_r[0]
+let pw1 = p_r[1]
+let en0 = e_r[0]
+let en1 = e_r[1]
+let pd0 = pdp_r[0]
+let pd1 = pdp_r[1]
+echo "=================================================================="
+echo "  Q10 / Q11  POST-LAYOUT RESULTS      tpd,max = $&tpd_max_ps ps"
+echo "------------------------------------------------------------------"
+echo "  (1) spec formula : T = $&a0 ps  f = $&f0 MHz"
+echo "      wrong bits = $&n0   glitches = $&g0"
+echo "      Pavg = $&pw0 uW   energy/cycle = $&en0 fJ   PDP = $&pd0 fJ"
+echo "  (2) simulated    : T = $&a1 ps  f = $&f1 MHz"
+echo "      wrong bits = $&n1   glitches = $&g1"
+echo "      Pavg = $&pw1 uW   energy/cycle = $&en1 fJ   PDP = $&pd1 fJ"
+echo "  (PDP = Pavg x tpd,max ; 1 fJ = 1e-15 J)"
+echo "=================================================================="
+
+* plots at the reliable clock (the last run, T = tsim)
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q10-registered_outputs_at_fmax
+plot v(clk) v(s0_out)+2 v(s1_out)+4 v(s2_out)+6 v(s3_out)+8 v(c4_out)+10
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q11-supply_current_at_fmax
+plot -i(vdd) xlimit 1.5n 36.6n ylimit -6m 9m
+* run once more at T_spec to show what goes wrong there
+let Tsec = tl[0]*1e-12
+alterparam T = $&Tsec
+reset
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q10-registered_outputs_at_spec_formula_T
+plot v(clk) v(s0_out)+2 v(s1_out)+4 v(s2_out)+6 v(s3_out)+8 v(c4_out)+10
+.endc
+.end

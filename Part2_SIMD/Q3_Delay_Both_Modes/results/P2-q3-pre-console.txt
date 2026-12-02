@@ -1,0 +1,59 @@
+==================================================================
+  P2-Q3 WORST-CASE DELAY SEARCH (pre-layout, ps)
+==================================================================
+--------------------------
+cand 0 [spec: A=FF B=00, Cin 0->1]
+   m0: s0(HL)=56.232 s1(HL)=160.35 s2(HL)=202.483 s3(HL)=250.147 s4(HL)=564.904 s5(HL)=674.408 s6(HL)=708.154 s7(HL)=750.224 c4(LH)=263.914 c8(LH)=741.638
+   m1: s0(HL)=56.232 s1(HL)=160.35 s2(HL)=202.483 s3(HL)=250.146 s4(glitch)=0 s5(glitch)=0 s6(glitch)=0 s7(glitch)=0 c4(LH)=263.912 c8(glitch)=0
+   bs: s0(HL)=56.239 s1(HL)=160.354 s2(HL)=202.488 s3(HL)=250.181 s4(HL)=415.7 s5(HL)=524.128 s6(HL)=557.985 s7(HL)=600.7 c4(LH)=340.507 c8(LH)=593.758
+--------------------------
+cand 1 [A=FF B=00, Cin 1->0]
+   m0: s0(LH)=80.689 s1(LH)=206.022 s2(LH)=273.781 s3(LH)=358.196 s4(LH)=631.3 s5(LH)=745.112 s6(LH)=812.188 s7(LH)=896.504 c4(HL)=379.292 c8(HL)=898.927
+   m1: s0(LH)=80.689 s1(LH)=206.022 s2(LH)=273.781 s3(LH)=358.196 s4(glitch)=0 s5(glitch)=0 s6(glitch)=0 s7(glitch)=0 c4(HL)=379.294 c8(glitch)=0
+   bs: s0(LH)=79.69 s1(LH)=204.974 s2(LH)=272.724 s3(LH)=357.12 s4(LH)=589.338 s5(LH)=691.366 s6(LH)=754.538 s7(LH)=837.956 c4(HL)=449.514 c8(HL)=840.681
+--------------------------
+cand 2 [A0 1->0 (A=FF->FE), B=00, Cin=1]
+   m0: s0(LH)=263.433 s1(LH)=371.04 s2(LH)=434.345 s3(LH)=515.523 s4(LH)=784.822 s5(LH)=898.629 s6(LH)=965.708 s7(LH)=1050.03 c4(HL)=533.81 c8(HL)=1052.45
+   m1: s0(LH)=263.433 s1(LH)=371.04 s2(LH)=434.345 s3(LH)=515.523 s4(glitch)=0 s5(glitch)=0 s6(glitch)=0 s7(glitch)=0 c4(HL)=533.812 c8(glitch)=0
+   bs: s0(LH)=261.971 s1(LH)=369.992 s2(LH)=433.288 s3(LH)=514.446 s4(LH)=741.85 s5(LH)=844.224 s6(LH)=907.587 s7(LH)=991.068 c4(HL)=602.75 c8(HL)=993.803
+--------------------------
+cand 3 [A0 0->1 (A=FE->FF), B=00, Cin=1]
+   m0: s0(HL)=306.804 s1(HL)=396.148 s2(HL)=430.94 s3(HL)=468.173 s4(HL)=777.082 s5(HL)=886.586 s6(HL)=920.331 s7(HL)=962.402 c4(LH)=476.019 c8(LH)=953.818
+   m1: s0(HL)=306.804 s1(HL)=396.148 s2(HL)=430.94 s3(HL)=468.173 s4(glitch)=0 s5(glitch)=0 s6(glitch)=0 s7(glitch)=0 c4(LH)=476.017 c8(glitch)=0
+   bs: s0(HL)=306.902 s1(HL)=396.152 s2(HL)=430.95 s3(HL)=468.206 s4(HL)=627.984 s5(HL)=736.427 s6(HL)=770.264 s7(HL)=812.956 c4(LH)=552.768 c8(LH)=806.002
+--------------------------
+cand 4 [B0 0->1 (B=00->01), A=FF, Cin=0]
+   m0: s0(HL)=204.238 s1(HL)=250.081 s2(HL)=280.374 s3(HL)=319.376 s4(HL)=624.486 s5(HL)=733.991 s6(HL)=767.737 s7(HL)=809.808 c4(LH)=325.524 c8(LH)=801.223
+   m1: s0(HL)=204.238 s1(HL)=250.081 s2(HL)=280.374 s3(HL)=319.376 s4(glitch)=0 s5(glitch)=0 s6(glitch)=0 s7(glitch)=0 c4(LH)=325.523 c8(glitch)=0
+   bs: s0(HL)=204.231 s1(HL)=250.085 s2(HL)=280.381 s3(HL)=319.415 s4(HL)=470.821 s5(HL)=578.867 s6(HL)=613.321 s7(HL)=656.623 c4(LH)=396.267 c8(LH)=650.025
+--------------------------
+cand 5 [B0 1->0 (B=01->00), A=FF, Cin=0]
+   m0: s0(LH)=298.455 s1(LH)=275.479 s2(LH)=338.168 s3(LH)=416.265 s4(LH)=678.537 s5(LH)=792.349 s6(LH)=859.424 s7(LH)=943.751 c4(HL)=426.963 c8(HL)=946.168
+   m1: s0(LH)=298.455 s1(LH)=275.479 s2(LH)=338.168 s3(LH)=416.265 s4(glitch)=0 s5(glitch)=0 s6(glitch)=0 s7(glitch)=0 c4(HL)=426.965 c8(glitch)=0
+   bs: s0(LH)=297.5 s1(LH)=274.434 s2(LH)=337.108 s3(LH)=415.186 s4(LH)=636.392 s5(LH)=738.561 s6(LH)=801.82 s7(LH)=885.258 c4(HL)=496.854 c8(HL)=887.989
+--------------------------
+cand 6 [B4 0->1 (B=00->10), A=FF, Cin=0  [upper lane alone]]
+   m0: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(HL)=204.09 s5(HL)=250.062 s6(HL)=280.352 s7(HL)=319.334 c4(glitch)=0 c8(LH)=307.943
+   m1: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(HL)=204.168 s5(HL)=250.072 s6(HL)=280.362 s7(HL)=319.345 c4(glitch)=0 c8(LH)=307.955
+   bs: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(HL)=202.705 s5(HL)=248.428 s6(HL)=278.787 s7(HL)=317.822 c4(glitch)=0 c8(LH)=307.495
+--------------------------
+cand 7 [B4 1->0 (B=10->00), A=FF, Cin=0  [upper lane alone]]
+   m0: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(LH)=300.318 s5(LH)=275.412 s6(LH)=338.069 s7(LH)=416.263 c4(glitch)=0 c8(HL)=408.577
+   m1: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(LH)=299.366 s5(LH)=275.44 s6(LH)=338.116 s7(LH)=416.284 c4(glitch)=0 c8(HL)=408.512
+   bs: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(LH)=298.389 s5(LH)=274.992 s6(LH)=337.615 s7(LH)=415.783 c4(glitch)=0 c8(HL)=408.587
+--------------------------
+cand 8 [A4 1->0 (A=FF->EF), B=00, Cin=1]
+   m0: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(LH)=263.436 s5(LH)=370.786 s6(LH)=434.04 s7(LH)=515.227 c4(glitch)=0 c8(HL)=515.27
+   m1: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(HL)=245.336 s5(glitch)=0 s6(glitch)=0 s7(glitch)=0 c4(glitch)=0 c8(glitch)=0
+   bs: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(LH)=262.773 s5(LH)=370.456 s6(LH)=433.739 s7(LH)=514.918 c4(glitch)=0 c8(HL)=515.434
+--------------------------
+cand 9 [A4 0->1 (A=EF->FF), B=00, Cin=1]
+   m0: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(HL)=306.812 s5(HL)=396.208 s6(HL)=431.123 s7(HL)=468.452 c4(glitch)=0 c8(LH)=456.814
+   m1: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(LH)=323.338 s5(glitch)=0 s6(glitch)=0 s7(glitch)=0 c4(glitch)=0 c8(glitch)=0
+   bs: s0(glitch)=0 s1(glitch)=0 s2(glitch)=0 s3(glitch)=0 s4(HL)=303.603 s5(HL)=394.939 s6(HL)=429.794 s7(HL)=467.086 c4(glitch)=0 c8(LH)=456.281
+------------------------------------------------------------------
+  tpd,max  SIMD mode 0 = 1052.45 ps (cand 2)   glitch settling 0 ps
+  tpd,max  SIMD mode 1 = 533.812 ps (cand 2)   glitch settling 0 ps
+  tpd,max  baseline    = 993.803 ps (cand 2)   glitch settling 0 ps
+  spec vector Cin 0->1 -> S7 : SIMD mode 0 = 750.224 ps   baseline = 600.7 ps
+==================================================================

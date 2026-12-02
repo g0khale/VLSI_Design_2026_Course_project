@@ -1,0 +1,394 @@
+* ===========================================================================
+* PART-II Q1/Q2: FUNCTIONAL CHECK OF THE SIMD-RECONFIGURABLE 8-BIT ADDER
+* Six adders are driven by the SAME inputs at the same time:
+*   pre-layout  (schematic, part2_cells.inc) : p0 = SIMD mode 0, p1 = SIMD mode 1, pb = baseline
+*   post-layout (extracted from MAGIC)       : m0 = SIMD mode 0, m1 = SIMD mode 1, bs = baseline
+* Every output (S0..S7, C4, C8) drives the 20λ/10λ inverter.
+* 16 vectors, one every 3.0 ns. Each output is checked automatically at
+* 0.9 T of every vector against the expected value:
+*   mode 0 : {C8,S7..S0} = A + B + Cin           (one 8-bit add, C4 = internal carry)
+*   mode 1 : {C4,S3..S0} = A[3:0] + B[3:0] + Cin  and  {C8,S7..S4} = A[7:4] + B[7:4]
+*            (inter-block carry forced to 0)
+* Vectors (A, B, Cin in hex) - chosen so that the carry out of the low nibble
+* is 1 in many of them, which is exactly where mode 0 and mode 1 must differ:
+*   0: A=00 B=00 Cin=0 | mode0: C8=0 S=00 | mode1: C8=0 S7:4=0 C4=0 S3:0=0
+*   1: A=FF B=00 Cin=1 | mode0: C8=1 S=00 | mode1: C8=0 S7:4=F C4=1 S3:0=0
+*   2: A=FF B=00 Cin=0 | mode0: C8=0 S=FF | mode1: C8=0 S7:4=F C4=0 S3:0=F
+*   3: A=0F B=01 Cin=0 | mode0: C8=0 S=10 | mode1: C8=0 S7:4=0 C4=1 S3:0=0
+*   4: A=0F B=00 Cin=1 | mode0: C8=0 S=10 | mode1: C8=0 S7:4=0 C4=1 S3:0=0
+*   5: A=7F B=01 Cin=0 | mode0: C8=0 S=80 | mode1: C8=0 S7:4=7 C4=1 S3:0=0
+*   6: A=80 B=80 Cin=0 | mode0: C8=1 S=00 | mode1: C8=1 S7:4=0 C4=0 S3:0=0
+*   7: A=AA B=55 Cin=1 | mode0: C8=1 S=00 | mode1: C8=0 S7:4=F C4=1 S3:0=0
+*   8: A=3C B=C3 Cin=0 | mode0: C8=0 S=FF | mode1: C8=0 S7:4=F C4=0 S3:0=F
+*   9: A=99 B=66 Cin=1 | mode0: C8=1 S=00 | mode1: C8=0 S7:4=F C4=1 S3:0=0
+*  10: A=12 B=34 Cin=0 | mode0: C8=0 S=46 | mode1: C8=0 S7:4=4 C4=0 S3:0=6
+*  11: A=F8 B=08 Cin=1 | mode0: C8=1 S=01 | mode1: C8=0 S7:4=F C4=1 S3:0=1
+*  12: A=5A B=A5 Cin=1 | mode0: C8=1 S=00 | mode1: C8=0 S7:4=F C4=1 S3:0=0
+*  13: A=FF B=FF Cin=1 | mode0: C8=1 S=FF | mode1: C8=1 S7:4=E C4=1 S3:0=F
+*  14: A=8F B=71 Cin=0 | mode0: C8=1 S=00 | mode1: C8=0 S7:4=F C4=1 S3:0=0
+*  15: A=0E B=F2 Cin=1 | mode0: C8=1 S=01 | mode1: C8=0 S7:4=F C4=1 S3:0=1
+* ===========================================================================
+.include 'cla_cells.inc'
+.include 'part2_cells.inc'
+.include 'SIMD8_FULL_ext.spice'
+.include 'BASE8_FULL_ext.spice'
+
+VDD vdd 0 1.8
+VA0 a0 0 PWL(0 0.0 3.000n 0.0 3.020n 1.8 18.000n 1.8 18.020n 0.0 27.000n 0.0 27.020n 1.8 30.000n 1.8 30.020n 0.0 39.000n 0.0 39.020n 1.8 45.000n 1.8 45.020n 0.0)
+VA1 a1 0 PWL(0 0.0 3.000n 0.0 3.020n 1.8 18.000n 1.8 18.020n 0.0 21.000n 0.0 21.020n 1.8 24.000n 1.8 24.020n 0.0 30.000n 0.0 30.020n 1.8 33.000n 1.8 33.020n 0.0 36.000n 0.0 36.020n 1.8)
+VA2 a2 0 PWL(0 0.0 3.000n 0.0 3.020n 1.8 18.000n 1.8 18.020n 0.0 24.000n 0.0 24.020n 1.8 27.000n 1.8 27.020n 0.0 39.000n 0.0 39.020n 1.8)
+VA3 a3 0 PWL(0 0.0 3.000n 0.0 3.020n 1.8 18.000n 1.8 18.020n 0.0 21.000n 0.0 21.020n 1.8 30.000n 1.8 30.020n 0.0 33.000n 0.0 33.020n 1.8)
+VA4 a4 0 PWL(0 0.0 3.000n 0.0 3.020n 1.8 9.000n 1.8 9.020n 0.0 15.000n 0.0 15.020n 1.8 18.000n 1.8 18.020n 0.0 24.000n 0.0 24.020n 1.8 42.000n 1.8 42.020n 0.0)
+VA5 a5 0 PWL(0 0.0 3.000n 0.0 3.020n 1.8 9.000n 1.8 9.020n 0.0 15.000n 0.0 15.020n 1.8 18.000n 1.8 18.020n 0.0 21.000n 0.0 21.020n 1.8 27.000n 1.8 27.020n 0.0 33.000n 0.0 33.020n 1.8 36.000n 1.8 36.020n 0.0 39.000n 0.0 39.020n 1.8 42.000n 1.8 42.020n 0.0)
+VA6 a6 0 PWL(0 0.0 3.000n 0.0 3.020n 1.8 9.000n 1.8 9.020n 0.0 15.000n 0.0 15.020n 1.8 18.000n 1.8 18.020n 0.0 33.000n 0.0 33.020n 1.8 42.000n 1.8 42.020n 0.0)
+VA7 a7 0 PWL(0 0.0 3.000n 0.0 3.020n 1.8 9.000n 1.8 9.020n 0.0 18.000n 0.0 18.020n 1.8 24.000n 1.8 24.020n 0.0 27.000n 0.0 27.020n 1.8 30.000n 1.8 30.020n 0.0 33.000n 0.0 33.020n 1.8 36.000n 1.8 36.020n 0.0 39.000n 0.0 39.020n 1.8 45.000n 1.8 45.020n 0.0)
+VB0 b0 0 PWL(0 0.0 9.000n 0.0 9.020n 1.8 12.000n 1.8 12.020n 0.0 15.000n 0.0 15.020n 1.8 18.000n 1.8 18.020n 0.0 21.000n 0.0 21.020n 1.8 27.000n 1.8 27.020n 0.0 36.000n 0.0 36.020n 1.8 45.000n 1.8 45.020n 0.0)
+VB1 b1 0 PWL(0 0.0 24.000n 0.0 24.020n 1.8 30.000n 1.8 30.020n 0.0 39.000n 0.0 39.020n 1.8 42.000n 1.8 42.020n 0.0 45.000n 0.0 45.020n 1.8)
+VB2 b2 0 PWL(0 0.0 21.000n 0.0 21.020n 1.8 24.000n 1.8 24.020n 0.0 27.000n 0.0 27.020n 1.8 33.000n 1.8 33.020n 0.0 36.000n 0.0 36.020n 1.8 42.000n 1.8 42.020n 0.0)
+VB3 b3 0 PWL(0 0.0 33.000n 0.0 33.020n 1.8 36.000n 1.8 36.020n 0.0 39.000n 0.0 39.020n 1.8 42.000n 1.8 42.020n 0.0)
+VB4 b4 0 PWL(0 0.0 21.000n 0.0 21.020n 1.8 24.000n 1.8 24.020n 0.0 30.000n 0.0 30.020n 1.8 33.000n 1.8 33.020n 0.0 39.000n 0.0 39.020n 1.8)
+VB5 b5 0 PWL(0 0.0 27.000n 0.0 27.020n 1.8 33.000n 1.8 33.020n 0.0 36.000n 0.0 36.020n 1.8)
+VB6 b6 0 PWL(0 0.0 21.000n 0.0 21.020n 1.8 30.000n 1.8 30.020n 0.0 39.000n 0.0 39.020n 1.8)
+VB7 b7 0 PWL(0 0.0 18.000n 0.0 18.020n 1.8 21.000n 1.8 21.020n 0.0 24.000n 0.0 24.020n 1.8 27.000n 1.8 27.020n 0.0 36.000n 0.0 36.020n 1.8 42.000n 1.8 42.020n 0.0 45.000n 0.0 45.020n 1.8)
+VCIN cin 0 PWL(0 0.0 3.000n 0.0 3.020n 1.8 6.000n 1.8 6.020n 0.0 12.000n 0.0 12.020n 1.8 15.000n 1.8 15.020n 0.0 21.000n 0.0 21.020n 1.8 24.000n 1.8 24.020n 0.0 27.000n 0.0 27.020n 1.8 30.000n 1.8 30.020n 0.0 33.000n 0.0 33.020n 1.8 42.000n 1.8 42.020n 0.0 45.000n 0.0 45.020n 1.8)
+XM0 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin 0 m0_s0 m0_s1 m0_s2 m0_s3 m0_s4 m0_s5 m0_s6 m0_s7 m0_c4 m0_c8 vdd 0 SIMD8_FULL
+XL_m0_s0 m0_s0 m0_s0_ld vdd 0 DUMMY_LOAD
+XL_m0_s1 m0_s1 m0_s1_ld vdd 0 DUMMY_LOAD
+XL_m0_s2 m0_s2 m0_s2_ld vdd 0 DUMMY_LOAD
+XL_m0_s3 m0_s3 m0_s3_ld vdd 0 DUMMY_LOAD
+XL_m0_s4 m0_s4 m0_s4_ld vdd 0 DUMMY_LOAD
+XL_m0_s5 m0_s5 m0_s5_ld vdd 0 DUMMY_LOAD
+XL_m0_s6 m0_s6 m0_s6_ld vdd 0 DUMMY_LOAD
+XL_m0_s7 m0_s7 m0_s7_ld vdd 0 DUMMY_LOAD
+XL_m0_c4 m0_c4 m0_c4_ld vdd 0 DUMMY_LOAD
+XL_m0_c8 m0_c8 m0_c8_ld vdd 0 DUMMY_LOAD
+XM1 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin vdd m1_s0 m1_s1 m1_s2 m1_s3 m1_s4 m1_s5 m1_s6 m1_s7 m1_c4 m1_c8 vdd 0 SIMD8_FULL
+XL_m1_s0 m1_s0 m1_s0_ld vdd 0 DUMMY_LOAD
+XL_m1_s1 m1_s1 m1_s1_ld vdd 0 DUMMY_LOAD
+XL_m1_s2 m1_s2 m1_s2_ld vdd 0 DUMMY_LOAD
+XL_m1_s3 m1_s3 m1_s3_ld vdd 0 DUMMY_LOAD
+XL_m1_s4 m1_s4 m1_s4_ld vdd 0 DUMMY_LOAD
+XL_m1_s5 m1_s5 m1_s5_ld vdd 0 DUMMY_LOAD
+XL_m1_s6 m1_s6 m1_s6_ld vdd 0 DUMMY_LOAD
+XL_m1_s7 m1_s7 m1_s7_ld vdd 0 DUMMY_LOAD
+XL_m1_c4 m1_c4 m1_c4_ld vdd 0 DUMMY_LOAD
+XL_m1_c8 m1_c8 m1_c8_ld vdd 0 DUMMY_LOAD
+XBS a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin bs_s0 bs_s1 bs_s2 bs_s3 bs_s4 bs_s5 bs_s6 bs_s7 bs_c4 bs_c8 vdd 0 BASE8_FULL
+XL_bs_s0 bs_s0 bs_s0_ld vdd 0 DUMMY_LOAD
+XL_bs_s1 bs_s1 bs_s1_ld vdd 0 DUMMY_LOAD
+XL_bs_s2 bs_s2 bs_s2_ld vdd 0 DUMMY_LOAD
+XL_bs_s3 bs_s3 bs_s3_ld vdd 0 DUMMY_LOAD
+XL_bs_s4 bs_s4 bs_s4_ld vdd 0 DUMMY_LOAD
+XL_bs_s5 bs_s5 bs_s5_ld vdd 0 DUMMY_LOAD
+XL_bs_s6 bs_s6 bs_s6_ld vdd 0 DUMMY_LOAD
+XL_bs_s7 bs_s7 bs_s7_ld vdd 0 DUMMY_LOAD
+XL_bs_c4 bs_c4 bs_c4_ld vdd 0 DUMMY_LOAD
+XL_bs_c8 bs_c8 bs_c8_ld vdd 0 DUMMY_LOAD
+XP0 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin 0 p0_s0 p0_s1 p0_s2 p0_s3 p0_s4 p0_s5 p0_s6 p0_s7 p0_c4 p0_c8 vdd SIMD_ADDER8
+XL_p0_s0 p0_s0 p0_s0_ld vdd 0 DUMMY_LOAD
+XL_p0_s1 p0_s1 p0_s1_ld vdd 0 DUMMY_LOAD
+XL_p0_s2 p0_s2 p0_s2_ld vdd 0 DUMMY_LOAD
+XL_p0_s3 p0_s3 p0_s3_ld vdd 0 DUMMY_LOAD
+XL_p0_s4 p0_s4 p0_s4_ld vdd 0 DUMMY_LOAD
+XL_p0_s5 p0_s5 p0_s5_ld vdd 0 DUMMY_LOAD
+XL_p0_s6 p0_s6 p0_s6_ld vdd 0 DUMMY_LOAD
+XL_p0_s7 p0_s7 p0_s7_ld vdd 0 DUMMY_LOAD
+XL_p0_c4 p0_c4 p0_c4_ld vdd 0 DUMMY_LOAD
+XL_p0_c8 p0_c8 p0_c8_ld vdd 0 DUMMY_LOAD
+XP1 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin vdd p1_s0 p1_s1 p1_s2 p1_s3 p1_s4 p1_s5 p1_s6 p1_s7 p1_c4 p1_c8 vdd SIMD_ADDER8
+XL_p1_s0 p1_s0 p1_s0_ld vdd 0 DUMMY_LOAD
+XL_p1_s1 p1_s1 p1_s1_ld vdd 0 DUMMY_LOAD
+XL_p1_s2 p1_s2 p1_s2_ld vdd 0 DUMMY_LOAD
+XL_p1_s3 p1_s3 p1_s3_ld vdd 0 DUMMY_LOAD
+XL_p1_s4 p1_s4 p1_s4_ld vdd 0 DUMMY_LOAD
+XL_p1_s5 p1_s5 p1_s5_ld vdd 0 DUMMY_LOAD
+XL_p1_s6 p1_s6 p1_s6_ld vdd 0 DUMMY_LOAD
+XL_p1_s7 p1_s7 p1_s7_ld vdd 0 DUMMY_LOAD
+XL_p1_c4 p1_c4 p1_c4_ld vdd 0 DUMMY_LOAD
+XL_p1_c8 p1_c8 p1_c8_ld vdd 0 DUMMY_LOAD
+XPB a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin pb_s0 pb_s1 pb_s2 pb_s3 pb_s4 pb_s5 pb_s6 pb_s7 pb_c4 pb_c8 vdd BASE_ADDER8
+XL_pb_s0 pb_s0 pb_s0_ld vdd 0 DUMMY_LOAD
+XL_pb_s1 pb_s1 pb_s1_ld vdd 0 DUMMY_LOAD
+XL_pb_s2 pb_s2 pb_s2_ld vdd 0 DUMMY_LOAD
+XL_pb_s3 pb_s3 pb_s3_ld vdd 0 DUMMY_LOAD
+XL_pb_s4 pb_s4 pb_s4_ld vdd 0 DUMMY_LOAD
+XL_pb_s5 pb_s5 pb_s5_ld vdd 0 DUMMY_LOAD
+XL_pb_s6 pb_s6 pb_s6_ld vdd 0 DUMMY_LOAD
+XL_pb_s7 pb_s7 pb_s7_ld vdd 0 DUMMY_LOAD
+XL_pb_c4 pb_c4 pb_c4_ld vdd 0 DUMMY_LOAD
+XL_pb_c8 pb_c8 pb_c8_ld vdd 0 DUMMY_LOAD
+.tran 5p 48.0n
+
+.control
+run
+let nerr = 0
+let e = 0
+let k = 0
+let ts = 0
+let err_m0 = 0
+let err_m1 = 0
+let err_bs = 0
+let err_p0 = 0
+let err_p1 = 0
+let err_pb = 0
+compose x_m0_s0 values 0 0 1 0 0 0 0 0 1 0 0 1 0 1 0 1
+compose x_m0_s1 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_m0_s2 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_m0_s3 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_m0_s4 values 0 0 1 1 1 0 0 0 1 0 0 0 0 1 0 0
+compose x_m0_s5 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_m0_s6 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_m0_s7 values 0 0 1 0 0 1 0 0 1 0 0 0 0 1 0 0
+compose x_m0_c4 values 0 1 0 1 1 1 0 1 0 1 0 1 1 1 1 1
+compose x_m0_c8 values 0 1 0 0 0 0 1 1 0 1 0 1 1 1 1 1
+compose x_m1_s0 values 0 0 1 0 0 0 0 0 1 0 0 1 0 1 0 1
+compose x_m1_s1 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_m1_s2 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_m1_s3 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_m1_s4 values 0 1 1 0 0 1 0 1 1 1 0 1 1 0 1 1
+compose x_m1_s5 values 0 1 1 0 0 1 0 1 1 1 0 1 1 1 1 1
+compose x_m1_s6 values 0 1 1 0 0 1 0 1 1 1 1 1 1 1 1 1
+compose x_m1_s7 values 0 1 1 0 0 0 0 1 1 1 0 1 1 1 1 1
+compose x_m1_c4 values 0 1 0 1 1 1 0 1 0 1 0 1 1 1 1 1
+compose x_m1_c8 values 0 0 0 0 0 0 1 0 0 0 0 0 0 1 0 0
+compose x_bs_s0 values 0 0 1 0 0 0 0 0 1 0 0 1 0 1 0 1
+compose x_bs_s1 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_bs_s2 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_bs_s3 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_bs_s4 values 0 0 1 1 1 0 0 0 1 0 0 0 0 1 0 0
+compose x_bs_s5 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_bs_s6 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_bs_s7 values 0 0 1 0 0 1 0 0 1 0 0 0 0 1 0 0
+compose x_bs_c4 values 0 1 0 1 1 1 0 1 0 1 0 1 1 1 1 1
+compose x_bs_c8 values 0 1 0 0 0 0 1 1 0 1 0 1 1 1 1 1
+compose x_p0_s0 values 0 0 1 0 0 0 0 0 1 0 0 1 0 1 0 1
+compose x_p0_s1 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_p0_s2 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_p0_s3 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_p0_s4 values 0 0 1 1 1 0 0 0 1 0 0 0 0 1 0 0
+compose x_p0_s5 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_p0_s6 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_p0_s7 values 0 0 1 0 0 1 0 0 1 0 0 0 0 1 0 0
+compose x_p0_c4 values 0 1 0 1 1 1 0 1 0 1 0 1 1 1 1 1
+compose x_p0_c8 values 0 1 0 0 0 0 1 1 0 1 0 1 1 1 1 1
+compose x_p1_s0 values 0 0 1 0 0 0 0 0 1 0 0 1 0 1 0 1
+compose x_p1_s1 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_p1_s2 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_p1_s3 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_p1_s4 values 0 1 1 0 0 1 0 1 1 1 0 1 1 0 1 1
+compose x_p1_s5 values 0 1 1 0 0 1 0 1 1 1 0 1 1 1 1 1
+compose x_p1_s6 values 0 1 1 0 0 1 0 1 1 1 1 1 1 1 1 1
+compose x_p1_s7 values 0 1 1 0 0 0 0 1 1 1 0 1 1 1 1 1
+compose x_p1_c4 values 0 1 0 1 1 1 0 1 0 1 0 1 1 1 1 1
+compose x_p1_c8 values 0 0 0 0 0 0 1 0 0 0 0 0 0 1 0 0
+compose x_pb_s0 values 0 0 1 0 0 0 0 0 1 0 0 1 0 1 0 1
+compose x_pb_s1 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_pb_s2 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_pb_s3 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_pb_s4 values 0 0 1 1 1 0 0 0 1 0 0 0 0 1 0 0
+compose x_pb_s5 values 0 0 1 0 0 0 0 0 1 0 0 0 0 1 0 0
+compose x_pb_s6 values 0 0 1 0 0 0 0 0 1 0 1 0 0 1 0 0
+compose x_pb_s7 values 0 0 1 0 0 1 0 0 1 0 0 0 0 1 0 0
+compose x_pb_c4 values 0 1 0 1 1 1 0 1 0 1 0 1 1 1 1 1
+compose x_pb_c8 values 0 1 0 0 0 0 1 1 0 1 0 1 1 1 1 1
+while k < 16
+  let ts = (k + 0.9)*3.0n
+  meas tran y FIND v(m0_s0) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_s0[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m0_s1) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_s1[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m0_s2) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_s2[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m0_s3) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_s3[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m0_s4) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_s4[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m0_s5) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_s5[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m0_s6) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_s6[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m0_s7) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_s7[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m0_c4) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_c4[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m0_c8) AT=$&ts
+  let e = abs((y gt 0.9) - x_m0_c8[k])
+  let err_m0 = err_m0 + e
+  meas tran y FIND v(m1_s0) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_s0[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(m1_s1) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_s1[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(m1_s2) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_s2[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(m1_s3) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_s3[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(m1_s4) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_s4[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(m1_s5) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_s5[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(m1_s6) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_s6[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(m1_s7) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_s7[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(m1_c4) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_c4[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(m1_c8) AT=$&ts
+  let e = abs((y gt 0.9) - x_m1_c8[k])
+  let err_m1 = err_m1 + e
+  meas tran y FIND v(bs_s0) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_s0[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(bs_s1) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_s1[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(bs_s2) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_s2[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(bs_s3) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_s3[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(bs_s4) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_s4[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(bs_s5) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_s5[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(bs_s6) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_s6[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(bs_s7) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_s7[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(bs_c4) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_c4[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(bs_c8) AT=$&ts
+  let e = abs((y gt 0.9) - x_bs_c8[k])
+  let err_bs = err_bs + e
+  meas tran y FIND v(p0_s0) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_s0[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p0_s1) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_s1[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p0_s2) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_s2[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p0_s3) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_s3[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p0_s4) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_s4[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p0_s5) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_s5[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p0_s6) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_s6[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p0_s7) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_s7[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p0_c4) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_c4[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p0_c8) AT=$&ts
+  let e = abs((y gt 0.9) - x_p0_c8[k])
+  let err_p0 = err_p0 + e
+  meas tran y FIND v(p1_s0) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_s0[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(p1_s1) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_s1[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(p1_s2) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_s2[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(p1_s3) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_s3[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(p1_s4) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_s4[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(p1_s5) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_s5[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(p1_s6) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_s6[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(p1_s7) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_s7[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(p1_c4) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_c4[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(p1_c8) AT=$&ts
+  let e = abs((y gt 0.9) - x_p1_c8[k])
+  let err_p1 = err_p1 + e
+  meas tran y FIND v(pb_s0) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_s0[k])
+  let err_pb = err_pb + e
+  meas tran y FIND v(pb_s1) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_s1[k])
+  let err_pb = err_pb + e
+  meas tran y FIND v(pb_s2) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_s2[k])
+  let err_pb = err_pb + e
+  meas tran y FIND v(pb_s3) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_s3[k])
+  let err_pb = err_pb + e
+  meas tran y FIND v(pb_s4) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_s4[k])
+  let err_pb = err_pb + e
+  meas tran y FIND v(pb_s5) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_s5[k])
+  let err_pb = err_pb + e
+  meas tran y FIND v(pb_s6) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_s6[k])
+  let err_pb = err_pb + e
+  meas tran y FIND v(pb_s7) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_s7[k])
+  let err_pb = err_pb + e
+  meas tran y FIND v(pb_c4) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_c4[k])
+  let err_pb = err_pb + e
+  meas tran y FIND v(pb_c8) AT=$&ts
+  let e = abs((y gt 0.9) - x_pb_c8[k])
+  let err_pb = err_pb + e
+  let k = k + 1
+end
+echo "=================================================================="
+echo "  WRONG OUTPUT BITS over 16 vectors x 10 outputs (0 = all correct)"
+echo "  post-layout SIMD mode 0 : $&err_m0"
+echo "  post-layout SIMD mode 1 : $&err_m1"
+echo "  post-layout baseline    : $&err_bs"
+echo "  pre-layout  SIMD mode 0 : $&err_p0"
+echo "  pre-layout  SIMD mode 1 : $&err_p1"
+echo "  pre-layout  baseline    : $&err_pb"
+echo "=================================================================="
+set curplottitle = Aditya_Gokhale-2025102108-P2-Q1-post_mode0_outputs
+plot v(cin) v(m0_s0)+2 v(m0_s3)+4 v(m0_c4)+6 v(m0_s4)+8 v(m0_s7)+10 v(m0_c8)+12
+set curplottitle = Aditya_Gokhale-2025102108-P2-Q1-post_mode1_outputs
+plot v(cin) v(m1_s0)+2 v(m1_s3)+4 v(m1_c4)+6 v(m1_s4)+8 v(m1_s7)+10 v(m1_c8)+12
+set curplottitle = Aditya_Gokhale-2025102108-P2-Q1-gate_effect_S4_mode0_vs_mode1
+plot v(m0_c4) v(m0_s4)+2 v(m1_s4)+4 v(m0_c8)+6 v(m1_c8)+8
+.endc
+.end

@@ -1,0 +1,120 @@
+* ===========================================================================
+* PART-I Q3 (b): FUNCTIONAL VERIFICATION OF THE CARRY LOOK-AHEAD BLOCK
+*   c1 = g0 + p0.c0
+*   c2 = g1 + p1.g0 + p1.p0.c0
+*   c3 = g2 + p2.g1 + p2.p1.g0 + p2.p1.p0.c0
+*   c4 = g3 + p3.g2 + p3.p2.g1 + p3.p2.p1.g0 + p3.p2.p1.p0.c0
+* Part 1 (DC): every legal input combination. Each bit is Kill (p=0,g=0),
+*   Propagate (p=1,g=0) or Generate (p=0,g=1) -> 3^4 x 2 (c0) = 162 vectors.
+* Part 2 (transient): 5 illustrative vectors, plotted for the report.
+* Loading: c1..c3 drive their SUM cells, c4 drives a 20λ/10λ inverter.
+* ===========================================================================
+.include 'cla_cells.inc'
+
+VDD vdd 0 1.8
+
+* DC value is used by the exhaustive loop, PWL is used by the transient.
+* Transient rows (2 ns each)                  expected c1 c2 c3 c4
+*  row0: P=1111 G=0000 c0=0  (all propagate)           0  0  0  0
+*  row1: P=1111 G=0000 c0=1  (c0 ripples through)      1  1  1  1
+*  row2: P=1110 G=0001 c0=0  (generate in bit 0)       1  1  1  1
+*  row3: P=1011 G=0000 c0=1  (kill in bit 2)           1  1  0  0
+*  row4: P=0000 G=1000 c0=1  (generate in bit 3 only)  0  0  0  1
+VP0 p0 0 DC 0 PWL(0 1.8 4n 1.8 4.05n 0   6n 0   6.05n 1.8 8n 1.8 8.05n 0)
+VP1 p1 0 DC 0 PWL(0 1.8 8n 1.8 8.05n 0)
+VP2 p2 0 DC 0 PWL(0 1.8 6n 1.8 6.05n 0)
+VP3 p3 0 DC 0 PWL(0 1.8 8n 1.8 8.05n 0)
+VG0 g0 0 DC 0 PWL(0 0   4n 0   4.05n 1.8 6n 1.8 6.05n 0)
+VG1 g1 0 DC 0 PWL(0 0)
+VG2 g2 0 DC 0 PWL(0 0)
+VG3 g3 0 DC 0 PWL(0 0   8n 0   8.05n 1.8)
+VC0 c0 0 DC 0 PWL(0 0   2n 0   2.05n 1.8 4n 1.8 4.05n 0   6n 0   6.05n 1.8)
+
+XCLA p0 p1 p2 p3 g0 g1 g2 g3 c0 c1 c2 c3 c4 vdd 0 CLA_BLOCK
+XS1 p1 c1 s1 vdd 0 SUM_CELL
+XS2 p2 c2 s2 vdd 0 SUM_CELL
+XS3 p3 c3 s3 vdd 0 SUM_CELL
+XLC4 c4 c4_ld vdd 0 DUMMY_LOAD
+
+.tran 2p 10n
+
+.control
+* ---------------- Part 1: exhaustive DC check (162 vectors) ----------------
+let k = 0
+let nerr = 0
+while k < 162
+  let t0 = k - 3*floor(k/3)
+  let t1 = floor(k/3) - 3*floor(k/9)
+  let t2 = floor(k/9) - 3*floor(k/27)
+  let t3 = floor(k/27) - 3*floor(k/81)
+  let cin = floor(k/81)
+  let pp0 = t0 eq 1
+  let pp1 = t1 eq 1
+  let pp2 = t2 eq 1
+  let pp3 = t3 eq 1
+  let gg0 = t0 eq 2
+  let gg1 = t1 eq 2
+  let gg2 = t2 eq 2
+  let gg3 = t3 eq 2
+  let vp0v = 1.8*pp0
+  let vp1v = 1.8*pp1
+  let vp2v = 1.8*pp2
+  let vp3v = 1.8*pp3
+  let vg0v = 1.8*gg0
+  let vg1v = 1.8*gg1
+  let vg2v = 1.8*gg2
+  let vg3v = 1.8*gg3
+  let vc0v = 1.8*cin
+  alter VP0 = $&vp0v
+  alter VP1 = $&vp1v
+  alter VP2 = $&vp2v
+  alter VP3 = $&vp3v
+  alter VG0 = $&vg0v
+  alter VG1 = $&vg1v
+  alter VG2 = $&vg2v
+  alter VG3 = $&vg3v
+  alter VC0 = $&vc0v
+  op
+  let e1 = gg0 + pp0*cin
+  let e2 = gg1 + pp1*e1
+  let e3 = gg2 + pp2*e2
+  let e4 = gg3 + pp3*e3
+  let l1 = v(c1) gt 0.9
+  let l2 = v(c2) gt 0.9
+  let l3 = v(c3) gt 0.9
+  let l4 = v(c4) gt 0.9
+  let bad = abs(l1-e1) + abs(l2-e2) + abs(l3-e3) + abs(l4-e4)
+  if bad gt 0
+    echo "MISMATCH at vector $&k : got $&l1 $&l2 $&l3 $&l4  expected $&e1 $&e2 $&e3 $&e4"
+  end
+  let nerr = nerr + bad
+  let k = k + 1
+end
+echo "=================================================================="
+echo "  Q3(b) CLA BLOCK EXHAUSTIVE CHECK: 162 vectors, mismatches = $&nerr"
+echo "=================================================================="
+
+* ---------------- Part 2: transient with 5 illustrative vectors ------------
+tran 2p 10n
+let row = 0
+while row < 5
+  let ts = row*2n + 1.6n
+  meas tran x1 FIND v(c1) AT=$&ts
+  meas tran x2 FIND v(c2) AT=$&ts
+  meas tran x3 FIND v(c3) AT=$&ts
+  meas tran x4 FIND v(c4) AT=$&ts
+  let b1 = x1 gt 0.9
+  let b2 = x2 gt 0.9
+  let b3 = x3 gt 0.9
+  let b4 = x4 gt 0.9
+  echo "transient row $&row : c1 c2 c3 c4 = $&b1 $&b2 $&b3 $&b4"
+  let row = row + 1
+end
+echo "  expected        : 0000, 1111, 1111, 1100, 0001"
+
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q3b-CLA_block_inputs
+plot v(c0) v(p0)+2 v(p1)+4 v(p2)+6 v(p3)+8 v(g0)+10 v(g3)+12
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q3b-CLA_block_carries
+plot v(c0) v(c1)+2 v(c2)+4 v(c3)+6 v(c4)+8
+.endc
+.end

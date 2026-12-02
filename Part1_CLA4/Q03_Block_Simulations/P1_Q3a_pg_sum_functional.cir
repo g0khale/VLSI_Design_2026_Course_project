@@ -1,0 +1,75 @@
+* ===========================================================================
+* PART-I Q3 (a): FUNCTIONAL VERIFICATION OF THE P/G CELL AND THE SUM CELL
+* P/G cell : p = a XOR b , g = a AND b      (static CMOS XOR + NAND2/INV)
+* Sum cell : s = p XOR c                    (static CMOS XOR)
+* Both cells are swept through their full 2-input truth table (00,10,01,11).
+* Each output drives one 20λ/10λ inverter so it sees a realistic load.
+* ===========================================================================
+.include 'cla_cells.inc'
+
+VDD vdd 0 1.8
+
+* Truth-table stimulus, 2 ns per row: (a,b) = 00 -> 10 -> 01 -> 11 -> 00
+*   a toggles every 2 ns, b toggles every 4 ns, 50 ps edges
+VA a 0 PULSE(0 1.8 2n 50p 50p 1.95n 4n)
+VB b 0 PULSE(0 1.8 4n 50p 50p 3.95n 8n)
+
+* Device under test 1: P/G cell
+XPG a b p g vdd 0 PG_CELL
+XLP p p_ld vdd 0 DUMMY_LOAD
+XLG g g_ld vdd 0 DUMMY_LOAD
+
+* Device under test 2: Sum cell (same stimulus used as its p and c inputs)
+XSUM a b s vdd 0 SUM_CELL
+XLS s s_ld vdd 0 DUMMY_LOAD
+
+.tran 2p 10n
+
+.control
+run
+
+echo "=================================================================="
+echo "  Q3(a) TRUTH TABLES  (sampled 1.5 ns into each 2 ns row)"
+echo "=================================================================="
+let row = 0
+let nerr = 0
+compose a_exp values 0 1 0 1
+compose b_exp values 0 0 1 1
+while row < 4
+  let ts = row*2n + 1.5n
+  meas tran va FIND v(a) AT=$&ts
+  meas tran vb FIND v(b) AT=$&ts
+  meas tran vp FIND v(p) AT=$&ts
+  meas tran vg FIND v(g) AT=$&ts
+  meas tran vs FIND v(s) AT=$&ts
+  let ea = a_exp[row]
+  let eb = b_exp[row]
+  let ep = (ea + eb) - 2*ea*eb
+  let eg = ea*eb
+  let lp = vp gt 0.9
+  let lg = vg gt 0.9
+  let ls = vs gt 0.9
+  let nerr = nerr + abs(lp - ep) + abs(lg - eg) + abs(ls - ep)
+  echo "row $&row :  a=$&ea b=$&eb  |  p=$&lp g=$&lg (expect $&ep $&eg)  |  s=$&ls (expect $&ep)"
+  echo "          analog levels: p=$&vp V  g=$&vg V  s=$&vs V"
+  let row = row + 1
+end
+echo "------------------------------------------------------------------"
+echo "  TOTAL LOGIC MISMATCHES = $&nerr   (0 means both cells are correct)"
+echo "=================================================================="
+
+* Delay of each cell for every input edge (for the report's block table)
+meas tran tpd_p_lh TRIG v(a) VAL=0.9 RISE=1 TARG v(p) VAL=0.9 RISE=1
+meas tran tpd_p_hl TRIG v(a) VAL=0.9 RISE=2 TARG v(p) VAL=0.9 FALL=1
+meas tran tpd_g_lh TRIG v(a) VAL=0.9 RISE=2 TARG v(g) VAL=0.9 RISE=1
+meas tran tpd_g_hl TRIG v(a) VAL=0.9 FALL=2 TARG v(g) VAL=0.9 FALL=1
+meas tran tpd_s_lh TRIG v(a) VAL=0.9 RISE=1 TARG v(s) VAL=0.9 RISE=1
+meas tran tpd_s_hl TRIG v(a) VAL=0.9 RISE=2 TARG v(s) VAL=0.9 FALL=1
+echo "  (row 4 at t = 8-10 ns returns to a=b=0, used only for the g fall delay)"
+
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q3a-PG_cell_truth_table
+plot v(a) v(b)+2 v(p)+4 v(g)+6
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q3a-SUM_cell_truth_table
+plot v(a) v(b)+2 v(s)+4
+.endc
+.end

@@ -1,0 +1,741 @@
+* ===========================================================================
+* PART-I Q6 (pre-layout): WORST-CASE PROPAGATION DELAY OF THE 4-BIT CLA ADDER
+* Combinational core with every output (S0..S3, C4) driving the 20λ/10λ load.
+* All inputs that change switch together at t = 1 ns (50 ps edges, 50 % at
+* 1.025 ns). For every output that changes, the delay is measured from that
+* 50 % point to the LAST 50 % crossing of the output (so glitches are counted
+* until the output has really settled). Both tpLH and tpHL are reported.
+*
+* Candidate transitions:
+*  - the spec's hint vector (A=1111, B=0000, C0 toggling), both directions
+*  - single-bit A0 / B0 flips that start/stop the full carry chain
+*  - the slowest transitions found by a 300-vector random search (pre-study)
+* tpd,max = the largest delay over all candidates and all switching outputs.
+* Outputs that end at their old value are also checked for glitches (static
+* hazards); their settling time matters when the outputs feed registers.
+* NOTE: lines like "measure x_c4 ... failed!" are EXPECTED - they just mean
+* that output had no glitch for that candidate (reported as 0).
+* ===========================================================================
+.include 'cla_cells.inc'
+
+VDD vdd 0 1.8
+VA0 a0 0 PULSE(0 0 1n 50p 50p 10n 20n)
+VA1 a1 0 PULSE(0 0 1n 50p 50p 10n 20n)
+VA2 a2 0 PULSE(0 0 1n 50p 50p 10n 20n)
+VA3 a3 0 PULSE(0 0 1n 50p 50p 10n 20n)
+VB0 b0 0 PULSE(0 0 1n 50p 50p 10n 20n)
+VB1 b1 0 PULSE(0 0 1n 50p 50p 10n 20n)
+VB2 b2 0 PULSE(0 0 1n 50p 50p 10n 20n)
+VB3 b3 0 PULSE(0 0 1n 50p 50p 10n 20n)
+VC0 c0 0 PULSE(0 0 1n 50p 50p 10n 20n)
+
+XCORE a0 a1 a2 a3 b0 b1 b2 b3 c0 s0 s1 s2 s3 c4 vdd CORE
+XL0 s0 s0_ld vdd 0 DUMMY_LOAD
+XL1 s1 s1_ld vdd 0 DUMMY_LOAD
+XL2 s2 s2_ld vdd 0 DUMMY_LOAD
+XL3 s3 s3_ld vdd 0 DUMMY_LOAD
+XL4 c4 c4_ld vdd 0 DUMMY_LOAD
+
+.tran 1p 3n
+
+.control
+let tmax = 0
+let kmax = -1
+let tmax_hint = 0
+let gmax = 0
+echo "=================================================================="
+echo "  Q6 WORST-CASE DELAY SEARCH  (delays in ps)"
+echo "  (glitch)=t : output ends at its old value but glitches, last settles at t ps; 0 = no glitch"
+echo "=================================================================="
+
+* ---- candidate 0: spec hint: A=1111 B=0000, C0 0->1
+alter @VA0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 0
+end
+if d_s0 gt tmax_hint
+  let tmax_hint = d_s0
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 0
+end
+if d_s1 gt tmax_hint
+  let tmax_hint = d_s1
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 0
+end
+if d_s2 gt tmax_hint
+  let tmax_hint = d_s2
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 0
+end
+if d_s3 gt tmax_hint
+  let tmax_hint = d_s3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 0
+end
+if d_c4 gt tmax_hint
+  let tmax_hint = d_c4
+end
+echo "cand  0 [spec hint: A=1111 B=0000, C0 0->1]"
+echo "      s0(HL)=$&d_s0  s1(HL)=$&d_s1  s2(HL)=$&d_s2  s3(HL)=$&d_s3  c4(LH)=$&d_c4"
+
+* ---- candidate 1: spec hint: A=1111 B=0000, C0 1->0
+alter @VA0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 1
+end
+if d_s0 gt tmax_hint
+  let tmax_hint = d_s0
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 1
+end
+if d_s1 gt tmax_hint
+  let tmax_hint = d_s1
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 1
+end
+if d_s2 gt tmax_hint
+  let tmax_hint = d_s2
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 1
+end
+if d_s3 gt tmax_hint
+  let tmax_hint = d_s3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 1
+end
+if d_c4 gt tmax_hint
+  let tmax_hint = d_c4
+end
+echo "cand  1 [spec hint: A=1111 B=0000, C0 1->0]"
+echo "      s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(LH)=$&d_s3  c4(HL)=$&d_c4"
+
+* ---- candidate 2: A0 1->0 (A=1111->1110), B=0000, C0=1
+alter @VA0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 2
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 2
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 2
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 2
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 2
+end
+echo "cand  2 [A0 1->0 (A=1111->1110), B=0000, C0=1]"
+echo "      s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(LH)=$&d_s3  c4(HL)=$&d_c4"
+
+* ---- candidate 3: A0 0->1 (A=1110->1111), B=0000, C0=1
+alter @VA0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 3
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 3
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 3
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 3
+end
+echo "cand  3 [A0 0->1 (A=1110->1111), B=0000, C0=1]"
+echo "      s0(HL)=$&d_s0  s1(HL)=$&d_s1  s2(HL)=$&d_s2  s3(HL)=$&d_s3  c4(LH)=$&d_c4"
+
+* ---- candidate 4: B0 0->1 (B=0000->0001), A=1111, C0=0
+alter @VA0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 4
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 4
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 4
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 4
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 4
+end
+echo "cand  4 [B0 0->1 (B=0000->0001), A=1111, C0=0]"
+echo "      s0(HL)=$&d_s0  s1(HL)=$&d_s1  s2(HL)=$&d_s2  s3(HL)=$&d_s3  c4(LH)=$&d_c4"
+
+* ---- candidate 5: B0 1->0 (B=0001->0000), A=1111, C0=0
+alter @VA0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 5
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 5
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 5
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 5
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 5
+end
+echo "cand  5 [B0 1->0 (B=0001->0000), A=1111, C0=0]"
+echo "      s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(LH)=$&d_s3  c4(HL)=$&d_c4"
+
+* ---- candidate 6: multi-bit: (1,9,0)->(6,1,1)
+alter @VA0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 6
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt gmax
+  let gmax = d_s2
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+echo "cand  6 [multi-bit: (1,9,0)->(6,1,1)]"
+echo "      s0(glitch)=$&d_s0  s1(HL)=$&d_s1  s2(glitch)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+
+* ---- candidate 7: multi-bit: (8,4,0)->(1,6,1)
+alter @VA0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt gmax
+  let gmax = d_s1
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 7
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+echo "cand  7 [multi-bit: (8,4,0)->(1,6,1)]"
+echo "      s0(glitch)=$&d_s0  s1(glitch)=$&d_s1  s2(HL)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+
+* ---- candidate 8: multi-bit: (14,0,0)->(5,2,1)
+alter @VA0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 8
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 8
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+echo "cand  8 [multi-bit: (14,0,0)->(5,2,1)]"
+echo "      s0(glitch)=$&d_s0  s1(HL)=$&d_s1  s2(HL)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+
+* ---- candidate 9: multi-bit: (3,12,1)->(6,0,1)
+alter @VA0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 9
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 9
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 9
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 9
+end
+echo "cand  9 [multi-bit: (3,12,1)->(6,0,1)]"
+echo "      s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(glitch)=$&d_s3  c4(HL)=$&d_c4"
+
+* ---- candidate 10: multi-bit: (14,1,1)->(4,2,1)
+alter @VA0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 10
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 10
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 10
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 10
+end
+echo "cand 10 [multi-bit: (14,1,1)->(4,2,1)]"
+echo "      s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(glitch)=$&d_s3  c4(HL)=$&d_c4"
+
+* ---- candidate 11: multi-bit: (6,1,1)->(1,9,0)
+alter @VA0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 11
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt gmax
+  let gmax = d_s2
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+echo "cand 11 [multi-bit: (6,1,1)->(1,9,0)]"
+echo "      s0(glitch)=$&d_s0  s1(LH)=$&d_s1  s2(glitch)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+
+* ---- candidate 12: multi-bit: (1,6,1)->(8,4,0)
+alter @VA0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+tran 1p 3n
+let x_s0 = 1.025n
+meas tran x_s0 WHEN v(s0)=0.9 CROSS=LAST
+let d_s0 = (x_s0 - 1.025n)*1e12
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x_s1 = 1.025n
+meas tran x_s1 WHEN v(s1)=0.9 CROSS=LAST
+let d_s1 = (x_s1 - 1.025n)*1e12
+if d_s1 gt gmax
+  let gmax = d_s1
+end
+let x_s2 = 1.025n
+meas tran x_s2 WHEN v(s2)=0.9 CROSS=LAST
+let d_s2 = (x_s2 - 1.025n)*1e12
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 12
+end
+let x_s3 = 1.025n
+meas tran x_s3 WHEN v(s3)=0.9 CROSS=LAST
+let d_s3 = (x_s3 - 1.025n)*1e12
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x_c4 = 1.025n
+meas tran x_c4 WHEN v(c4)=0.9 CROSS=LAST
+let d_c4 = (x_c4 - 1.025n)*1e12
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+echo "cand 12 [multi-bit: (1,6,1)->(8,4,0)]"
+echo "      s0(glitch)=$&d_s0  s1(glitch)=$&d_s1  s2(LH)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+
+echo "------------------------------------------------------------------"
+echo "  spec hint vector (C0 toggling) tpd,max = $&tmax_hint ps"
+echo "  OVERALL tpd,max = $&tmax ps   (candidate $&kmax)"
+echo "  latest glitch settling on a non-switching output = $&gmax ps"
+echo "=================================================================="
+
+* ---------------- plots ----------------
+alter @VA0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+tran 1p 3n
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q6-spec_vector_C0_fall
+plot v(c0) v(s0)+2 v(s1)+4 v(s2)+6 v(s3)+8 v(c4)+10
+alter @VA0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 0.0 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q6-spec_vector_C0_rise
+plot v(c0) v(s0)+2 v(s1)+4 v(s2)+6 v(s3)+8 v(c4)+10
+alter @VA0[pulse] = [ 1.8 0.0 1n 50p 50p 10n 20n ]
+alter @VA1[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA2[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VA3[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+alter @VB0[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB1[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB2[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VB3[pulse] = [ 0.0 0.0 1n 50p 50p 10n 20n ]
+alter @VC0[pulse] = [ 1.8 1.8 1n 50p 50p 10n 20n ]
+tran 1p 3n
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q6-A0_fall_C4_fall
+plot v(a0) v(s0)+2 v(s1)+4 v(s2)+6 v(s3)+8 v(c4)+10
+.endc
+.end

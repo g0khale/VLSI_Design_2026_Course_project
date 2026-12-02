@@ -1,0 +1,48 @@
+* =====================================================================
+* Part I Q5(a): TSPC D flip-flop -- schematic (pre-layout) vs extracted (post-layout)
+* Aditya Mandar Gokhale, 2025102108
+* Both flip-flops get the SAME d and clk and each drives its own 20λ/10λ load inverter.
+*   Xpre  = TSPC_DFF      from cla_cells.inc         (schematic netlist)
+*   Xpost = TSPC_DFF_EXT  from TSPC_DFF_ext.spice    (extracted from MAGIC layout)
+* Measures clk->q delay (q rising and q falling) for both and prints the % change.
+* =====================================================================
+.include 'cla_cells.inc'
+.include 'TSPC_DFF_ext.spice'
+
+Vdd  vdd 0 1.8
+* clock: period 2 ns, rising edges at 1, 3, 5, 7, 9 ns
+Vclk clk 0 PULSE(0 1.8 1n 50p 50p 0.95n 2n)
+* data: 0 -> 1 at 1.5 ns (captured at the 3 ns edge), 1 -> 0 at 5.5 ns (captured at 7 ns)
+Vd   d   0 PWL(0 0 1.5n 0 1.55n 1.8 5.5n 1.8 5.55n 0)
+
+Xpre  d clk q_pre  qm_pre  vdd 0 TSPC_DFF
+Xpost d clk q_post qm_post vdd 0 TSPC_DFF_EXT
+Xlpre  q_pre  lo_pre  vdd 0 DUMMY_LOAD
+Xlpost q_post lo_post vdd 0 DUMMY_LOAD
+
+.tran 1p 10n
+
+.control
+run
+meas tran tcq_r_pre  TRIG v(clk) VAL=0.9 RISE=2 TARG v(q_pre)  VAL=0.9 RISE=1
+meas tran tcq_r_post TRIG v(clk) VAL=0.9 RISE=2 TARG v(q_post) VAL=0.9 RISE=1
+meas tran tcq_f_pre  TRIG v(clk) VAL=0.9 RISE=4 TARG v(q_pre)  VAL=0.9 FALL=1 TD=6.9n
+meas tran tcq_f_post TRIG v(clk) VAL=0.9 RISE=4 TARG v(q_post) VAL=0.9 FALL=1 TD=6.9n
+let r_pre  = tcq_r_pre*1e12
+let r_post = tcq_r_post*1e12
+let f_pre  = tcq_f_pre*1e12
+let f_post = tcq_f_post*1e12
+let r_chg = (tcq_r_post/tcq_r_pre - 1)*100
+let f_chg = (tcq_f_post/tcq_f_pre - 1)*100
+echo
+echo "================ Q5(a) TSPC DFF: pre-layout vs post-layout ================"
+echo "tcq (q rising)  : pre = $&r_pre ps   post = $&r_post ps   change = $&r_chg %"
+echo "tcq (q falling) : pre = $&f_pre ps   post = $&f_post ps   change = $&f_chg %"
+echo "==========================================================================="
+set curplottitle = Aditya-2025102108-P1Q5a-DFF-pre-vs-post
+plot v(clk)+6 v(d)+4 v(q_pre)+2 v(q_post)+2 v(qm_pre) v(qm_post)
+set curplottitle = Aditya-2025102108-P1Q5a-DFF-tcq-zoom
+plot v(clk) v(q_pre) v(q_post) xlimit 2.9n 3.4n
+plot v(clk) v(q_pre) v(q_post) xlimit 6.9n 7.4n
+.endc
+.end

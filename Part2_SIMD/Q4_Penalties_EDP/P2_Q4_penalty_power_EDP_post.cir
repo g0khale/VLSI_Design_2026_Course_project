@@ -1,0 +1,137 @@
+* ===========================================================================
+* PART-II Q4 (post-layout): DELAY PENALTY (a), POWER PENALTY (b) and EDP (c)
+*   bs = baseline direct 8-bit CLA (CLA0 cout wired to CLA1 cin)  [extracted]
+*   m0 = SIMD adder, SIMD_MODE = 0                                  [extracted]
+*   m1 = SIMD adder, SIMD_MODE = 1                                  [extracted]
+* Each adder (with its own 20λ/10λ output loads) has its OWN 1.8 V supply,
+* so its power is measured separately while all three see identical inputs.
+* (a) Delay: A = FF, B = 00, Cin 0->1 (and 1->0); Cin 50 % -> last S7 50 %.
+* (b) Power: 11 vectors = 10 input changes, one per clock period T, applied
+*     to all three adders; Pavg = VDD x average supply current over the
+*     10 cycles. T = 1/fmax, fmax = 1/(tpd,max + tsu + th) of the slower
+*     8-bit adder (tpd,max from P2_Q3, tsu/th = post-layout TSPC DFF, P1_Q8a):
+*     T = (2224.59 + 66.0 + 38.0) ps = 2328.59 ps -> fmax = 429.4 MHz
+* (c) EDP = Pavg x tpd^2  (tpd = Cin->S7 critical-path delay for the 8-bit
+*     adders, tpd,max of the 4-bit lanes for mode 1).
+* Vectors (A, B, Cin):
+*   00,00,0  FF,00,1  FF,00,0  AA,55,1  0F,F1,0  FF,01,0  7E,81,1  00,FF,1  C3,3C,0  5A,A6,1  FF,FF,0
+* ===========================================================================
+.include 'cla_cells.inc'
+.include 'part2_cells.inc'
+.include 'SIMD8_FULL_ext.spice'
+.include 'BASE8_FULL_ext.spice'
+
+VA0 a0 0 PWL(0 1.8 3.0000n 1.8 3.0200n 0.0 5.3286n 0.0 5.3486n 1.8 9.9858n 1.8 10.0058n 0.0 12.3144n 0.0 12.3344n 1.8 16.9715n 1.8 16.9915n 0.0 21.6287n 0.0 21.6487n 1.8 23.9573n 1.8 23.9773n 0.0 26.2859n 0.0 26.3059n 1.8)
+VA1 a1 0 PWL(0 1.8 3.0000n 1.8 3.0200n 0.0 5.3286n 0.0 5.3486n 1.8 19.3001n 1.8 19.3201n 0.0 21.6287n 0.0 21.6487n 1.8)
+VA2 a2 0 PWL(0 1.8 3.0000n 1.8 3.0200n 0.0 5.3286n 0.0 5.3486n 1.8 9.9858n 1.8 10.0058n 0.0 12.3144n 0.0 12.3344n 1.8 19.3001n 1.8 19.3201n 0.0 26.2859n 0.0 26.3059n 1.8)
+VA3 a3 0 PWL(0 1.8 3.0000n 1.8 3.0200n 0.0 5.3286n 0.0 5.3486n 1.8 19.3001n 1.8 19.3201n 0.0 23.9573n 0.0 23.9773n 1.8)
+VA4 a4 0 PWL(0 1.8 3.0000n 1.8 3.0200n 0.0 5.3286n 0.0 5.3486n 1.8 9.9858n 1.8 10.0058n 0.0 14.6430n 0.0 14.6630n 1.8 19.3001n 1.8 19.3201n 0.0 23.9573n 0.0 23.9773n 1.8)
+VA5 a5 0 PWL(0 1.8 3.0000n 1.8 3.0200n 0.0 5.3286n 0.0 5.3486n 1.8 12.3144n 1.8 12.3344n 0.0 14.6430n 0.0 14.6630n 1.8 19.3001n 1.8 19.3201n 0.0 26.2859n 0.0 26.3059n 1.8)
+VA6 a6 0 PWL(0 1.8 3.0000n 1.8 3.0200n 0.0 5.3286n 0.0 5.3486n 1.8 9.9858n 1.8 10.0058n 0.0 14.6430n 0.0 14.6630n 1.8 19.3001n 1.8 19.3201n 0.0 21.6287n 0.0 21.6487n 1.8)
+VA7 a7 0 PWL(0 1.8 3.0000n 1.8 3.0200n 0.0 5.3286n 0.0 5.3486n 1.8 12.3144n 1.8 12.3344n 0.0 14.6430n 0.0 14.6630n 1.8 16.9715n 1.8 16.9915n 0.0 21.6287n 0.0 21.6487n 1.8 23.9573n 1.8 23.9773n 0.0 26.2859n 0.0 26.3059n 1.8)
+VB0 b0 0 PWL(0 0.0 9.9858n 0.0 10.0058n 1.8 21.6287n 1.8 21.6487n 0.0 26.2859n 0.0 26.3059n 1.8)
+VB1 b1 0 PWL(0 0.0 19.3001n 0.0 19.3201n 1.8 21.6287n 1.8 21.6487n 0.0 23.9573n 0.0 23.9773n 1.8)
+VB2 b2 0 PWL(0 0.0 9.9858n 0.0 10.0058n 1.8 12.3144n 1.8 12.3344n 0.0 19.3001n 0.0 19.3201n 1.8)
+VB3 b3 0 PWL(0 0.0 19.3001n 0.0 19.3201n 1.8 23.9573n 1.8 23.9773n 0.0 26.2859n 0.0 26.3059n 1.8)
+VB4 b4 0 PWL(0 0.0 9.9858n 0.0 10.0058n 1.8 14.6430n 1.8 14.6630n 0.0 19.3001n 0.0 19.3201n 1.8 23.9573n 1.8 23.9773n 0.0 26.2859n 0.0 26.3059n 1.8)
+VB5 b5 0 PWL(0 0.0 12.3144n 0.0 12.3344n 1.8 14.6430n 1.8 14.6630n 0.0 19.3001n 0.0 19.3201n 1.8)
+VB6 b6 0 PWL(0 0.0 9.9858n 0.0 10.0058n 1.8 14.6430n 1.8 14.6630n 0.0 19.3001n 0.0 19.3201n 1.8 21.6287n 1.8 21.6487n 0.0 26.2859n 0.0 26.3059n 1.8)
+VB7 b7 0 PWL(0 0.0 12.3144n 0.0 12.3344n 1.8 14.6430n 1.8 14.6630n 0.0 16.9715n 0.0 16.9915n 1.8 21.6287n 1.8 21.6487n 0.0 23.9573n 0.0 23.9773n 1.8)
+* Cin: 0->1 at 1 ns (part a) ... then follows the power vectors (part b) from t = 3 ns
+VCIN cin 0 PWL(0 0.0 1n 0 1.02n 1.8 3.0000n 1.8 3.0200n 0.0 5.3286n 0.0 5.3486n 1.8 7.6572n 1.8 7.6772n 0.0 9.9858n 0.0 10.0058n 1.8 12.3144n 1.8 12.3344n 0.0 16.9715n 0.0 16.9915n 1.8 21.6287n 1.8 21.6487n 0.0 23.9573n 0.0 23.9773n 1.8 26.2859n 1.8 26.3059n 0.0)
+XM0 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin 0 m0_s0 m0_s1 m0_s2 m0_s3 m0_s4 m0_s5 m0_s6 m0_s7 m0_c4 m0_c8 vdd_m0 0 SIMD8_FULL
+XL_m0_s0 m0_s0 m0_s0_ld vdd_m0 0 DUMMY_LOAD
+XL_m0_s1 m0_s1 m0_s1_ld vdd_m0 0 DUMMY_LOAD
+XL_m0_s2 m0_s2 m0_s2_ld vdd_m0 0 DUMMY_LOAD
+XL_m0_s3 m0_s3 m0_s3_ld vdd_m0 0 DUMMY_LOAD
+XL_m0_s4 m0_s4 m0_s4_ld vdd_m0 0 DUMMY_LOAD
+XL_m0_s5 m0_s5 m0_s5_ld vdd_m0 0 DUMMY_LOAD
+XL_m0_s6 m0_s6 m0_s6_ld vdd_m0 0 DUMMY_LOAD
+XL_m0_s7 m0_s7 m0_s7_ld vdd_m0 0 DUMMY_LOAD
+XL_m0_c4 m0_c4 m0_c4_ld vdd_m0 0 DUMMY_LOAD
+XL_m0_c8 m0_c8 m0_c8_ld vdd_m0 0 DUMMY_LOAD
+VVDD_M0 vdd_m0 0 1.8
+XM1 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin vdd m1_s0 m1_s1 m1_s2 m1_s3 m1_s4 m1_s5 m1_s6 m1_s7 m1_c4 m1_c8 vdd_m1 0 SIMD8_FULL
+XL_m1_s0 m1_s0 m1_s0_ld vdd_m1 0 DUMMY_LOAD
+XL_m1_s1 m1_s1 m1_s1_ld vdd_m1 0 DUMMY_LOAD
+XL_m1_s2 m1_s2 m1_s2_ld vdd_m1 0 DUMMY_LOAD
+XL_m1_s3 m1_s3 m1_s3_ld vdd_m1 0 DUMMY_LOAD
+XL_m1_s4 m1_s4 m1_s4_ld vdd_m1 0 DUMMY_LOAD
+XL_m1_s5 m1_s5 m1_s5_ld vdd_m1 0 DUMMY_LOAD
+XL_m1_s6 m1_s6 m1_s6_ld vdd_m1 0 DUMMY_LOAD
+XL_m1_s7 m1_s7 m1_s7_ld vdd_m1 0 DUMMY_LOAD
+XL_m1_c4 m1_c4 m1_c4_ld vdd_m1 0 DUMMY_LOAD
+XL_m1_c8 m1_c8 m1_c8_ld vdd_m1 0 DUMMY_LOAD
+VVDD_M1 vdd_m1 0 1.8
+XBS a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin bs_s0 bs_s1 bs_s2 bs_s3 bs_s4 bs_s5 bs_s6 bs_s7 bs_c4 bs_c8 vdd_bs 0 BASE8_FULL
+XL_bs_s0 bs_s0 bs_s0_ld vdd_bs 0 DUMMY_LOAD
+XL_bs_s1 bs_s1 bs_s1_ld vdd_bs 0 DUMMY_LOAD
+XL_bs_s2 bs_s2 bs_s2_ld vdd_bs 0 DUMMY_LOAD
+XL_bs_s3 bs_s3 bs_s3_ld vdd_bs 0 DUMMY_LOAD
+XL_bs_s4 bs_s4 bs_s4_ld vdd_bs 0 DUMMY_LOAD
+XL_bs_s5 bs_s5 bs_s5_ld vdd_bs 0 DUMMY_LOAD
+XL_bs_s6 bs_s6 bs_s6_ld vdd_bs 0 DUMMY_LOAD
+XL_bs_s7 bs_s7 bs_s7_ld vdd_bs 0 DUMMY_LOAD
+XL_bs_c4 bs_c4 bs_c4_ld vdd_bs 0 DUMMY_LOAD
+XL_bs_c8 bs_c8 bs_c8_ld vdd_bs 0 DUMMY_LOAD
+VVDD_BS vdd_bs 0 1.8
+.tran 1p 28.614n
+
+.control
+run
+let tpd_m1 = 1163.18
+* (tpd,max of SIMD mode 1 from P2_Q3)
+let Tclk = 2328.59p
+let t_from = 3n + 1*Tclk - 0.2*Tclk
+let t_to = t_from + 10*Tclk
+* ---------------- (a) delay penalty ----------------
+meas tran r_bs TRIG v(cin) VAL=0.9 RISE=1 TARG v(bs_s7) VAL=0.9 FALL=LAST FROM=0 TO=3n
+meas tran r_m0 TRIG v(cin) VAL=0.9 RISE=1 TARG v(m0_s7) VAL=0.9 FALL=LAST FROM=0 TO=3n
+let rb = r_bs*1e12
+let rm = r_m0*1e12
+let dpr = rm - rb
+let dpr_pc = 100*(rm - rb)/rb
+* ---------------- (b) power over 10 cycles ----------------
+meas tran i_bs AVG i(vvdd_bs) FROM=$&t_from TO=$&t_to
+meas tran i_m0 AVG i(vvdd_m0) FROM=$&t_from TO=$&t_to
+meas tran i_m1 AVG i(vvdd_m1) FROM=$&t_from TO=$&t_to
+let p_bs = abs(i_bs)*1.8*1e6
+let p_m0 = abs(i_m0)*1.8*1e6
+let p_m1 = abs(i_m1)*1.8*1e6
+let pp0 = 100*(p_m0 - p_bs)/p_bs
+let pp1 = 100*(p_m1 - p_bs)/p_bs
+let fmhz = 1e-6/Tclk
+* ---------------- (c) EDP = P x tpd^2 (units: 1e-24 J.s = uW x ns^2) ----------------
+let edp_bs = p_bs*(rb*1e-3)^2
+let edp_m0 = p_m0*(rm*1e-3)^2
+let edp_m1 = p_m1*(tpd_m1*1e-3)^2
+let edpp = 100*(edp_m0 - edp_bs)/edp_bs
+let e_bs = p_bs*Tclk*1e9
+let e_m0 = p_m0*Tclk*1e9
+let e_m1 = p_m1*Tclk*1e9
+echo "=================================================================="
+echo "  (a) DELAY PENALTY  Cin 0->1 -> S7  (A = FF, B = 00), post-layout"
+echo "      baseline tpd = $&rb ps     SIMD mode 0 tpd = $&rm ps"
+echo "      delay penalty = $&dpr ps  = $&dpr_pc %"
+echo "------------------------------------------------------------------"
+echo "  (b) AVERAGE POWER over 10 cycles at f = $&fmhz MHz"
+echo "      P baseline = $&p_bs uW   P SIMD mode 0 = $&p_m0 uW   P SIMD mode 1 = $&p_m1 uW"
+echo "      power penalty (mode 0 vs baseline) = $&pp0 %"
+echo "      (mode 1 vs baseline = $&pp1 %)"
+echo "      energy per cycle: baseline $&e_bs fJ, mode 0 $&e_m0 fJ, mode 1 $&e_m1 fJ"
+echo "------------------------------------------------------------------"
+echo "  (c) EDP = Pavg x tpd^2   [x 1e-24 J.s  (= uW x ns^2)]"
+echo "      baseline = $&edp_bs   SIMD mode 0 = $&edp_m0   SIMD mode 1 = $&edp_m1"
+echo "      EDP overhead of mode 0 vs baseline = $&edpp %"
+echo "=================================================================="
+set curplottitle = Aditya_Gokhale-2025102108-P2-Q4a-Cin_to_S7_baseline_vs_SIMD_mode0
+plot v(cin) v(bs_s7)+2 v(m0_s7)+2 v(m0_c4)+4 v(bs_c8)+6 v(m0_c8)+6 xlimit 0.9n 3n
+set curplottitle = Aditya_Gokhale-2025102108-P2-Q4b-supply_currents_10_cycles
+let i_base = -1*i(vvdd_bs)
+let i_mode0 = -1*i(vvdd_m0) - 8m
+let i_mode1 = -1*i(vvdd_m1) - 16m
+plot i_base i_mode0 i_mode1 xlimit 3n 28.61n ylimit -20m 6m
+set curplottitle = Aditya_Gokhale-2025102108-P2-Q4b-sum_outputs_mode0_vs_mode1
+plot v(m0_s3) v(m0_s4)+2 v(m1_s4)+4 v(m0_s7)+6 v(m1_s7)+8 v(m0_c8)+10 v(m1_c8)+12 xlimit 3n 28.61n
+.endc
+.end

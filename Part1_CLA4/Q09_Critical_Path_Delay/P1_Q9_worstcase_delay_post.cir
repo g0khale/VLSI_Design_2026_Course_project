@@ -1,0 +1,1993 @@
+* ===========================================================================
+* PART-I Q9 (post-layout): CRITICAL-PATH (WORST-CASE) PROPAGATION DELAY
+* The EXTRACTED registered adder (CLA4_FULL_P) and, for comparison, the
+* PRE-LAYOUT schematic registered adder are driven by the SAME input sources
+* and the SAME clock, and measured in exactly the same way.
+*
+* Why measure inside the chip: in the extracted layout the adder core sits
+* between the input registers and the output registers. So the delay is taken
+*   FROM the 50 %% point of the input-register output that switches
+*        (e.g. node c0 = output of the C0 flip-flop, for the spec vector)
+*   TO   the LAST 50 %% crossing of S0..S3 / C4 at the output-register D inputs
+* i.e. exactly the adder's own tpd, including all the real layout wiring and
+* the real load (the output flip-flops). If several inputs switch, the
+* earliest one is the reference (gives the larger, safer delay).
+*
+* Each candidate: vector "before" is loaded at clock edge 1 (t = T),
+* vector "after" at edge 2 (t = 2T). Inputs change at 1.5T. T = 3 ns, so the
+* outputs have plenty of time to settle (this is a delay test, not fmax).
+* Candidates = same 13 as pre-layout Q6 (spec hint vector in both directions,
+* single-bit A0/B0 flips that start the full carry chain, slow random ones).
+* tpLH and tpHL are both reported; outputs that end at their old value are
+* checked for glitches ("(glitch)=t": settles at t ps; 0 = no glitch).
+* NOTE: lines like "measure ... failed!" are EXPECTED (= that output did not
+* glitch for that candidate, reported as 0).
+* ===========================================================================
+.include 'cla_cells.inc'
+.include 'CLA4_FULL_probe.spice'
+
+.param T=3n
+VDD vdd 0 1.8
+VCLK clk 0 PULSE(0 1.8 {T} 30p 30p {T/2-30p} {T})
+VA0 a0_in 0 PULSE(0 0 {1.5*T} 20p 20p 20n 40n)
+VA1 a1_in 0 PULSE(0 0 {1.5*T} 20p 20p 20n 40n)
+VA2 a2_in 0 PULSE(0 0 {1.5*T} 20p 20p 20n 40n)
+VA3 a3_in 0 PULSE(0 0 {1.5*T} 20p 20p 20n 40n)
+VB0 b0_in 0 PULSE(0 0 {1.5*T} 20p 20p 20n 40n)
+VB1 b1_in 0 PULSE(0 0 {1.5*T} 20p 20p 20n 40n)
+VB2 b2_in 0 PULSE(0 0 {1.5*T} 20p 20p 20n 40n)
+VB3 b3_in 0 PULSE(0 0 {1.5*T} 20p 20p 20n 40n)
+VC0 c0_in 0 PULSE(0 0 {1.5*T} 20p 20p 20n 40n)
+
+* ---------------- POST-LAYOUT: extracted chip ----------------
+XCHIP a0_in a1_in a2_in a3_in b0_in b1_in b2_in b3_in c0_in clk s0_out s1_out s2_out s3_out c4_out vdd 0
++ a0 a1 a2 a3 b0 b1 b2 b3 c0 c1 c2 c3 s0 s1 s2 s3 c4
++ qm_a0 qm_a1 qm_a2 qm_a3 qm_b0 qm_b1 qm_b2 qm_b3 qm_c0 qm_s0 qm_s1 qm_s2 qm_s3 qm_c4 CLA4_FULL_P
+XLD_s0 s0_out s0_ld vdd 0 DUMMY_LOAD
+XLD_s1 s1_out s1_ld vdd 0 DUMMY_LOAD
+XLD_s2 s2_out s2_ld vdd 0 DUMMY_LOAD
+XLD_s3 s3_out s3_ld vdd 0 DUMMY_LOAD
+XLD_c4 c4_out c4_ld vdd 0 DUMMY_LOAD
+
+* ---------------- PRE-LAYOUT: schematic (nodes start with p_) ----------------
+XPFF_a0 a0_in clk p_a0 p_qm_a0 vdd 0 TSPC_DFF
+XPFF_a1 a1_in clk p_a1 p_qm_a1 vdd 0 TSPC_DFF
+XPFF_a2 a2_in clk p_a2 p_qm_a2 vdd 0 TSPC_DFF
+XPFF_a3 a3_in clk p_a3 p_qm_a3 vdd 0 TSPC_DFF
+XPFF_b0 b0_in clk p_b0 p_qm_b0 vdd 0 TSPC_DFF
+XPFF_b1 b1_in clk p_b1 p_qm_b1 vdd 0 TSPC_DFF
+XPFF_b2 b2_in clk p_b2 p_qm_b2 vdd 0 TSPC_DFF
+XPFF_b3 b3_in clk p_b3 p_qm_b3 vdd 0 TSPC_DFF
+XPFF_c0 c0_in clk p_c0 p_qm_c0 vdd 0 TSPC_DFF
+XPCORE p_a0 p_a1 p_a2 p_a3 p_b0 p_b1 p_b2 p_b3 p_c0 p_s0 p_s1 p_s2 p_s3 p_c4 vdd CORE
+XPFF_s0 p_s0 clk p_s0_out p_qm_s0o vdd 0 TSPC_DFF
+XPLD_s0 p_s0_out p_s0_ld vdd 0 DUMMY_LOAD
+XPFF_s1 p_s1 clk p_s1_out p_qm_s1o vdd 0 TSPC_DFF
+XPLD_s1 p_s1_out p_s1_ld vdd 0 DUMMY_LOAD
+XPFF_s2 p_s2 clk p_s2_out p_qm_s2o vdd 0 TSPC_DFF
+XPLD_s2 p_s2_out p_s2_ld vdd 0 DUMMY_LOAD
+XPFF_s3 p_s3 clk p_s3_out p_qm_s3o vdd 0 TSPC_DFF
+XPLD_s3 p_s3_out p_s3_ld vdd 0 DUMMY_LOAD
+XPFF_c4 p_c4 clk p_c4_out p_qm_c4o vdd 0 TSPC_DFF
+XPLD_c4 p_c4_out p_c4_ld vdd 0 DUMMY_LOAD
+
+* all flip-flops start at Q = 0 (master node high)
+.ic v(qm_a0)=1.8 v(a0)=0 v(qm_a1)=1.8 v(a1)=0 v(qm_a2)=1.8 v(a2)=0 v(qm_a3)=1.8 v(a3)=0 v(qm_b0)=1.8 v(b0)=0
+.ic v(qm_b1)=1.8 v(b1)=0 v(qm_b2)=1.8 v(b2)=0 v(qm_b3)=1.8 v(b3)=0 v(qm_c0)=1.8 v(c0)=0 v(qm_s0)=1.8 v(s0_out)=0
+.ic v(qm_s1)=1.8 v(s1_out)=0 v(qm_s2)=1.8 v(s2_out)=0 v(qm_s3)=1.8 v(s3_out)=0 v(qm_c4)=1.8 v(c4_out)=0 v(p_qm_a0)=1.8 v(p_a0)=0
+.ic v(p_qm_a1)=1.8 v(p_a1)=0 v(p_qm_a2)=1.8 v(p_a2)=0 v(p_qm_a3)=1.8 v(p_a3)=0 v(p_qm_b0)=1.8 v(p_b0)=0 v(p_qm_b1)=1.8 v(p_b1)=0
+.ic v(p_qm_b2)=1.8 v(p_b2)=0 v(p_qm_b3)=1.8 v(p_b3)=0 v(p_qm_c0)=1.8 v(p_c0)=0 v(p_qm_s0o)=1.8 v(p_s0_out)=0 v(p_qm_s1o)=1.8 v(p_s1_out)=0
+.ic v(p_qm_s2o)=1.8 v(p_s2_out)=0 v(p_qm_s3o)=1.8 v(p_s3_out)=0 v(p_qm_c4o)=1.8 v(p_c4_out)=0
+* max internal step 5 ps keeps the solver stable on the extracted netlist
+.tran 2p {3*T} 0 5p uic
+
+.control
+let tmax = 0
+let kmax = 0
+let tmax_hint = 0
+let gmax = 0
+let pmax = 0
+let pkmax = 0
+let pmax_hint = 0
+let pgmax = 0
+let t0 = 0
+let t1 = 0
+let tr = 0
+let trp = 0
+let x = 0
+let d = 0
+let kmax = -1
+let pkmax = -1
+let Tc = 3n
+let t0 = 2*Tc
+let t1 = 3*Tc
+echo "=================================================================="
+echo "  Q9 WORST-CASE DELAY SEARCH (ps)      POST-LAYOUT  |  pre-layout (same test)"
+echo "=================================================================="
+
+* ---- candidate 0: spec hint: A=1111 B=0000, C0 0->1
+alter @VA0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 0
+end
+if d_s0 gt tmax_hint
+  let tmax_hint = d_s0
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pmax
+  let pmax = pd_s0
+  let pkmax = 0
+end
+if pd_s0 gt pmax_hint
+  let pmax_hint = pd_s0
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 0
+end
+if d_s1 gt tmax_hint
+  let tmax_hint = d_s1
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 0
+end
+if pd_s1 gt pmax_hint
+  let pmax_hint = pd_s1
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 0
+end
+if d_s2 gt tmax_hint
+  let tmax_hint = d_s2
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 0
+end
+if pd_s2 gt pmax_hint
+  let pmax_hint = pd_s2
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 0
+end
+if d_s3 gt tmax_hint
+  let tmax_hint = d_s3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pmax
+  let pmax = pd_s3
+  let pkmax = 0
+end
+if pd_s3 gt pmax_hint
+  let pmax_hint = pd_s3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 0
+end
+if d_c4 gt tmax_hint
+  let tmax_hint = d_c4
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pmax
+  let pmax = pd_c4
+  let pkmax = 0
+end
+if pd_c4 gt pmax_hint
+  let pmax_hint = pd_c4
+end
+echo "cand  0 [spec hint: A=1111 B=0000, C0 0->1]"
+echo "   post: s0(HL)=$&d_s0  s1(HL)=$&d_s1  s2(HL)=$&d_s2  s3(HL)=$&d_s3  c4(LH)=$&d_c4"
+echo "   pre : s0(HL)=$&pd_s0  s1(HL)=$&pd_s1  s2(HL)=$&pd_s2  s3(HL)=$&pd_s3  c4(LH)=$&pd_c4"
+
+* ---- candidate 1: spec hint: A=1111 B=0000, C0 1->0
+alter @VA0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 1
+end
+if d_s0 gt tmax_hint
+  let tmax_hint = d_s0
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pmax
+  let pmax = pd_s0
+  let pkmax = 1
+end
+if pd_s0 gt pmax_hint
+  let pmax_hint = pd_s0
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 1
+end
+if d_s1 gt tmax_hint
+  let tmax_hint = d_s1
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 1
+end
+if pd_s1 gt pmax_hint
+  let pmax_hint = pd_s1
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 1
+end
+if d_s2 gt tmax_hint
+  let tmax_hint = d_s2
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 1
+end
+if pd_s2 gt pmax_hint
+  let pmax_hint = pd_s2
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 1
+end
+if d_s3 gt tmax_hint
+  let tmax_hint = d_s3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pmax
+  let pmax = pd_s3
+  let pkmax = 1
+end
+if pd_s3 gt pmax_hint
+  let pmax_hint = pd_s3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 1
+end
+if d_c4 gt tmax_hint
+  let tmax_hint = d_c4
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pmax
+  let pmax = pd_c4
+  let pkmax = 1
+end
+if pd_c4 gt pmax_hint
+  let pmax_hint = pd_c4
+end
+echo "cand  1 [spec hint: A=1111 B=0000, C0 1->0]"
+echo "   post: s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(LH)=$&d_s3  c4(HL)=$&d_c4"
+echo "   pre : s0(LH)=$&pd_s0  s1(LH)=$&pd_s1  s2(LH)=$&pd_s2  s3(LH)=$&pd_s3  c4(HL)=$&pd_c4"
+
+* ---- candidate 2: A0 1->0 (A=1111->1110), B=0000, C0=1
+alter @VA0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 2
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pmax
+  let pmax = pd_s0
+  let pkmax = 2
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 2
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 2
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 2
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 2
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 2
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pmax
+  let pmax = pd_s3
+  let pkmax = 2
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 2
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pmax
+  let pmax = pd_c4
+  let pkmax = 2
+end
+echo "cand  2 [A0 1->0 (A=1111->1110), B=0000, C0=1]"
+echo "   post: s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(LH)=$&d_s3  c4(HL)=$&d_c4"
+echo "   pre : s0(LH)=$&pd_s0  s1(LH)=$&pd_s1  s2(LH)=$&pd_s2  s3(LH)=$&pd_s3  c4(HL)=$&pd_c4"
+
+* ---- candidate 3: A0 0->1 (A=1110->1111), B=0000, C0=1
+alter @VA0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 3
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pmax
+  let pmax = pd_s0
+  let pkmax = 3
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 3
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 3
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 3
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 3
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pmax
+  let pmax = pd_s3
+  let pkmax = 3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 3
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pmax
+  let pmax = pd_c4
+  let pkmax = 3
+end
+echo "cand  3 [A0 0->1 (A=1110->1111), B=0000, C0=1]"
+echo "   post: s0(HL)=$&d_s0  s1(HL)=$&d_s1  s2(HL)=$&d_s2  s3(HL)=$&d_s3  c4(LH)=$&d_c4"
+echo "   pre : s0(HL)=$&pd_s0  s1(HL)=$&pd_s1  s2(HL)=$&pd_s2  s3(HL)=$&pd_s3  c4(LH)=$&pd_c4"
+
+* ---- candidate 4: B0 0->1 (B=0000->0001), A=1111, C0=0
+alter @VA0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(b0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_b0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 4
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pmax
+  let pmax = pd_s0
+  let pkmax = 4
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 4
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 4
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 4
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 4
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 4
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pmax
+  let pmax = pd_s3
+  let pkmax = 4
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 4
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pmax
+  let pmax = pd_c4
+  let pkmax = 4
+end
+echo "cand  4 [B0 0->1 (B=0000->0001), A=1111, C0=0]"
+echo "   post: s0(HL)=$&d_s0  s1(HL)=$&d_s1  s2(HL)=$&d_s2  s3(HL)=$&d_s3  c4(LH)=$&d_c4"
+echo "   pre : s0(HL)=$&pd_s0  s1(HL)=$&pd_s1  s2(HL)=$&pd_s2  s3(HL)=$&pd_s3  c4(LH)=$&pd_c4"
+
+* ---- candidate 5: B0 1->0 (B=0001->0000), A=1111, C0=0
+alter @VA0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(b0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_b0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 5
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pmax
+  let pmax = pd_s0
+  let pkmax = 5
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 5
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 5
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 5
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 5
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt tmax
+  let tmax = d_s3
+  let kmax = 5
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pmax
+  let pmax = pd_s3
+  let pkmax = 5
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 5
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pmax
+  let pmax = pd_c4
+  let pkmax = 5
+end
+echo "cand  5 [B0 1->0 (B=0001->0000), A=1111, C0=0]"
+echo "   post: s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(LH)=$&d_s3  c4(HL)=$&d_c4"
+echo "   pre : s0(LH)=$&pd_s0  s1(LH)=$&pd_s1  s2(LH)=$&pd_s2  s3(LH)=$&pd_s3  c4(HL)=$&pd_c4"
+
+* ---- candidate 6: multi-bit: (1,9,0)->(6,1,1)
+alter @VA0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a2)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(b3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a2)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_b3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pgmax
+  let pgmax = pd_s0
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 6
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 6
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt gmax
+  let gmax = d_s2
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pgmax
+  let pgmax = pd_s2
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pgmax
+  let pgmax = pd_s3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pgmax
+  let pgmax = pd_c4
+end
+echo "cand  6 [multi-bit: (1,9,0)->(6,1,1)]"
+echo "   post: s0(glitch)=$&d_s0  s1(HL)=$&d_s1  s2(glitch)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+echo "   pre : s0(glitch)=$&pd_s0  s1(HL)=$&pd_s1  s2(glitch)=$&pd_s2  s3(glitch)=$&pd_s3  c4(glitch)=$&pd_c4"
+
+* ---- candidate 7: multi-bit: (8,4,0)->(1,6,1)
+alter @VA0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(b1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_b1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pgmax
+  let pgmax = pd_s0
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt gmax
+  let gmax = d_s1
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pgmax
+  let pgmax = pd_s1
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 7
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 7
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pgmax
+  let pgmax = pd_s3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pgmax
+  let pgmax = pd_c4
+end
+echo "cand  7 [multi-bit: (8,4,0)->(1,6,1)]"
+echo "   post: s0(glitch)=$&d_s0  s1(glitch)=$&d_s1  s2(HL)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+echo "   pre : s0(glitch)=$&pd_s0  s1(glitch)=$&pd_s1  s2(HL)=$&pd_s2  s3(glitch)=$&pd_s3  c4(glitch)=$&pd_c4"
+
+* ---- candidate 8: multi-bit: (14,0,0)->(5,2,1)
+alter @VA0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(b1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_b1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pgmax
+  let pgmax = pd_s0
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 8
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 8
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 8
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 8
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pgmax
+  let pgmax = pd_s3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pgmax
+  let pgmax = pd_c4
+end
+echo "cand  8 [multi-bit: (14,0,0)->(5,2,1)]"
+echo "   post: s0(glitch)=$&d_s0  s1(HL)=$&d_s1  s2(HL)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+echo "   pre : s0(glitch)=$&pd_s0  s1(HL)=$&pd_s1  s2(HL)=$&pd_s2  s3(glitch)=$&pd_s3  c4(glitch)=$&pd_c4"
+
+* ---- candidate 9: multi-bit: (3,12,1)->(6,0,1)
+alter @VA0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a2)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(b2)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(b3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a2)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_b2)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_b3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 9
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pmax
+  let pmax = pd_s0
+  let pkmax = 9
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 9
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 9
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 9
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 9
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pgmax
+  let pgmax = pd_s3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 9
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pmax
+  let pmax = pd_c4
+  let pkmax = 9
+end
+echo "cand  9 [multi-bit: (3,12,1)->(6,0,1)]"
+echo "   post: s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(glitch)=$&d_s3  c4(HL)=$&d_c4"
+echo "   pre : s0(LH)=$&pd_s0  s1(LH)=$&pd_s1  s2(LH)=$&pd_s2  s3(glitch)=$&pd_s3  c4(HL)=$&pd_c4"
+
+* ---- candidate 10: multi-bit: (14,1,1)->(4,2,1)
+alter @VA0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(a1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(b0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(b1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_a1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_b0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_b1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt tmax
+  let tmax = d_s0
+  let kmax = 10
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pmax
+  let pmax = pd_s0
+  let pkmax = 10
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 10
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 10
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 10
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 10
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pgmax
+  let pgmax = pd_s3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt tmax
+  let tmax = d_c4
+  let kmax = 10
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pmax
+  let pmax = pd_c4
+  let pkmax = 10
+end
+echo "cand 10 [multi-bit: (14,1,1)->(4,2,1)]"
+echo "   post: s0(LH)=$&d_s0  s1(LH)=$&d_s1  s2(LH)=$&d_s2  s3(glitch)=$&d_s3  c4(HL)=$&d_c4"
+echo "   pre : s0(LH)=$&pd_s0  s1(LH)=$&pd_s1  s2(LH)=$&pd_s2  s3(glitch)=$&pd_s3  c4(HL)=$&pd_c4"
+
+* ---- candidate 11: multi-bit: (6,1,1)->(1,9,0)
+alter @VA0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a2)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(b3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a2)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_b3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pgmax
+  let pgmax = pd_s0
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt tmax
+  let tmax = d_s1
+  let kmax = 11
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pmax
+  let pmax = pd_s1
+  let pkmax = 11
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt gmax
+  let gmax = d_s2
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pgmax
+  let pgmax = pd_s2
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pgmax
+  let pgmax = pd_s3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pgmax
+  let pgmax = pd_c4
+end
+echo "cand 11 [multi-bit: (6,1,1)->(1,9,0)]"
+echo "   post: s0(glitch)=$&d_s0  s1(LH)=$&d_s1  s2(glitch)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+echo "   pre : s0(glitch)=$&pd_s0  s1(LH)=$&pd_s1  s2(glitch)=$&pd_s2  s3(glitch)=$&pd_s3  c4(glitch)=$&pd_c4"
+
+* ---- candidate 12: multi-bit: (1,6,1)->(8,4,0)
+alter @VA0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+run
+let tr = 1
+meas tran x WHEN v(a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(a3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(b1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+meas tran x WHEN v(c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt tr
+  let tr = x
+end
+let trp = 1
+meas tran x WHEN v(p_a0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_a3)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_b1)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+meas tran x WHEN v(p_c0)=0.9 CROSS=1 FROM=$&t0 TO=$&t1
+if x lt trp
+  let trp = x
+end
+let x = 0
+meas tran x WHEN v(s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s0 = (x - tr)*1e12
+if x eq 0
+  let d_s0 = 0
+end
+if d_s0 gt gmax
+  let gmax = d_s0
+end
+let x = 0
+meas tran x WHEN v(p_s0)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s0 = (x - trp)*1e12
+if x eq 0
+  let pd_s0 = 0
+end
+if pd_s0 gt pgmax
+  let pgmax = pd_s0
+end
+let x = 0
+meas tran x WHEN v(s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s1 = (x - tr)*1e12
+if x eq 0
+  let d_s1 = 0
+end
+if d_s1 gt gmax
+  let gmax = d_s1
+end
+let x = 0
+meas tran x WHEN v(p_s1)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s1 = (x - trp)*1e12
+if x eq 0
+  let pd_s1 = 0
+end
+if pd_s1 gt pgmax
+  let pgmax = pd_s1
+end
+let x = 0
+meas tran x WHEN v(s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s2 = (x - tr)*1e12
+if x eq 0
+  let d_s2 = 0
+end
+if d_s2 gt tmax
+  let tmax = d_s2
+  let kmax = 12
+end
+let x = 0
+meas tran x WHEN v(p_s2)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s2 = (x - trp)*1e12
+if x eq 0
+  let pd_s2 = 0
+end
+if pd_s2 gt pmax
+  let pmax = pd_s2
+  let pkmax = 12
+end
+let x = 0
+meas tran x WHEN v(s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_s3 = (x - tr)*1e12
+if x eq 0
+  let d_s3 = 0
+end
+if d_s3 gt gmax
+  let gmax = d_s3
+end
+let x = 0
+meas tran x WHEN v(p_s3)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_s3 = (x - trp)*1e12
+if x eq 0
+  let pd_s3 = 0
+end
+if pd_s3 gt pgmax
+  let pgmax = pd_s3
+end
+let x = 0
+meas tran x WHEN v(c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let d_c4 = (x - tr)*1e12
+if x eq 0
+  let d_c4 = 0
+end
+if d_c4 gt gmax
+  let gmax = d_c4
+end
+let x = 0
+meas tran x WHEN v(p_c4)=0.9 CROSS=LAST FROM=$&t0 TO=$&t1
+let pd_c4 = (x - trp)*1e12
+if x eq 0
+  let pd_c4 = 0
+end
+if pd_c4 gt pgmax
+  let pgmax = pd_c4
+end
+echo "cand 12 [multi-bit: (1,6,1)->(8,4,0)]"
+echo "   post: s0(glitch)=$&d_s0  s1(glitch)=$&d_s1  s2(LH)=$&d_s2  s3(glitch)=$&d_s3  c4(glitch)=$&d_c4"
+echo "   pre : s0(glitch)=$&pd_s0  s1(glitch)=$&pd_s1  s2(LH)=$&pd_s2  s3(glitch)=$&pd_s3  c4(glitch)=$&pd_c4"
+
+let ratio = tmax/pmax
+echo "------------------------------------------------------------------"
+echo "  spec hint vector (C0 toggling) tpd,max : POST = $&tmax_hint ps   pre = $&pmax_hint ps"
+echo "  OVERALL tpd,max                        : POST = $&tmax ps (cand $&kmax)   pre = $&pmax ps (cand $&pkmax)"
+echo "  post / pre ratio                       : $&ratio"
+echo "  latest glitch settling (non-switching) : POST = $&gmax ps   pre = $&pgmax ps"
+echo "=================================================================="
+alter @VA0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 0.0 1.8 4.5n 20p 20p 20n 40n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q9-spec_vector_C0_rise_post_layout
+plot v(clk) v(c0)+2 v(s0)+4 v(s1)+6 v(s2)+8 v(s3)+10 v(c4)+12 xlimit 5.9n 8n
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q9-spec_vector_C0_rise_pre_vs_post_C4_S3
+plot v(c0) v(p_c4) v(c4) v(p_s3)+2 v(s3)+2 xlimit 5.9n 8n
+alter @VA0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q9-spec_vector_C0_fall_post_layout
+plot v(clk) v(c0)+2 v(s0)+4 v(s1)+6 v(s2)+8 v(s3)+10 v(c4)+12 xlimit 5.9n 8n
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q9-spec_vector_C0_fall_pre_vs_post_C4_S3
+plot v(c0) v(p_c4) v(c4) v(p_s3)+2 v(s3)+2 xlimit 5.9n 8n
+alter @VA0[pulse] = [ 1.8 0.0 4.5n 20p 20p 20n 40n ]
+alter @VA1[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA2[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VA3[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+alter @VB0[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB1[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB2[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VB3[pulse] = [ 0.0 0.0 4.5n 20p 20p 20n 40n ]
+alter @VC0[pulse] = [ 1.8 1.8 4.5n 20p 20p 20n 40n ]
+run
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q9-A0_fall_worst_case_post_layout
+plot v(clk) v(a0)+2 v(s0)+4 v(s1)+6 v(s2)+8 v(s3)+10 v(c4)+12 xlimit 5.9n 8n
+set curplottitle = Aditya_Gokhale-2025102108-P1-Q9-A0_fall_worst_case_pre_vs_post_C4_S3
+plot v(a0) v(p_c4) v(c4) v(p_s3)+2 v(s3)+2 xlimit 5.9n 8n
+.endc
+.end
